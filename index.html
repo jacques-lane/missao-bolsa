@@ -250,7 +250,7 @@ const SKILLS = {
   },
   jaquinho: {
     expressoes:{nome:'Expressões numéricas',mat:true}, potencias:{nome:'Potências',mat:true}, mmc_mdc:{nome:'MMC e MDC',mat:true},
-    fracoes_soma:{nome:'Soma de frações',mat:true}, fracao_quantidade:{nome:'Fração de quantidade',mat:true}, decimais:{nome:'Números decimais',mat:true},
+    fracoes_soma:{nome:'Soma e subtração de frações',mat:true}, fracao_quantidade:{nome:'Fração de quantidade',mat:true}, decimais:{nome:'Números decimais',mat:true},
     porcentagem:{nome:'Porcentagem',mat:true}, area:{nome:'Área',mat:true}, divisibilidade:{nome:'Divisibilidade',mat:true},
     interpretacao:{nome:'Interpretação de texto'}, classes:{nome:'Classes de palavras'}, ortografia:{nome:'Ortografia'},
     acentuacao:{nome:'Acentuação'}, concordancia:{nome:'Concordância'}, sentido:{nome:'Linguagem figurada'},
@@ -397,7 +397,14 @@ const GEN = {
     divisibilidade(){
       const k=pick([2,3,4,5,9]); const regras={2:'termina em número par',3:'a soma dos algarismos é múltiplo de 3',4:'os dois últimos algarismos formam um múltiplo de 4',5:'termina em 0 ou 5',9:'a soma dos algarismos é múltiplo de 9'};
       let c; do{ c=rnd(100,999); }while(c%k); const ws=new Set(); while(ws.size<3){ const w=rnd(100,999); if(w%k) ws.add(w); }
-      return { q:`Qual destes números é divisível por ${k}?`, ...mc(c,[...ws]), ex:`Um número é divisível por ${k} quando ${regras[k]}. ${c} ÷ ${k} = ${c/k}.` };
+      /* v20 (recado do Jaquinho "explique melhor o porquê"): a explicação mostra a regra aplicada na certa e numa errada */
+      const prova=n=>{ const ds=String(n).split('').map(Number), soma=ds.reduce((a,b)=>a+b,0), u=ds[ds.length-1];
+        if(k===3||k===9) return `${ds.join(' + ')} = ${soma}, ${soma%k?'que NÃO está':'que está'} na tabuada do ${k}`;
+        if(k===2) return `termina em ${u}, que é ${u%2?'ímpar':'par'}`;
+        if(k===5) return `termina em ${u}`;
+        return `os dois últimos algarismos formam ${n%100}, ${(n%100)%4?'que NÃO está':'que está'} na tabuada do 4`; };
+      const res=mc(c,[...ws]), w0=+String(res.options.find((o,i)=>i!==res.a)).replace(/\./g,'');
+      return { q:`Qual destes números é divisível por ${k}?`, ...res, ex:`Regra: é divisível por ${k} quando ${regras[k]}. ${c}: ${prova(c)} → divisível (${c} ÷ ${k} = ${c/k}). Já o ${N(w0)}: ${prova(w0)} → não é divisível.` };
     }
   }
 };
@@ -595,7 +602,7 @@ const LICOES = {
     expressoes:['A ordem que derruba muita gente','Expressão tem regra de trânsito: 1º parênteses, 2º potências, 3º × e ÷, 4º + e −. Não é da esquerda para a direita direto!','10 + 2 × 5 = 10 + 10 = 20. O Daniel faria 12 × 5 = 60, e erraria feio.','Sublinhe as multiplicações e divisões antes de começar.'],
     potencias:['Multiplicação turbinada','Potência é multiplicar a base por ela mesma. O expoente diz quantas vezes ela aparece.','5³ = 5 × 5 × 5 = 125. Pense no violino: 4 cordas, cada uma com 4 notas treinadas = 4² = 16 notas.','Qualquer número elevado a 1 é ele mesmo; elevado a 0 é 1.'],
     mmc_mdc:['Encontros e divisões','MMC: quando algo se repete e você quer saber quando coincide (ônibus, alarmes). MDC: quando quer dividir em grupos iguais, os maiores possíveis.','Você e o Daniel dão voltas no pasto do sítio: você a cada 4 min, ele a cada 6. Múltiplos de 4 → 4, 8, 12; de 6 → 6, 12. Vocês se encontram na largada em 12 min (MMC). MDC de 12 e 18 = 6.','Problema de "juntos de novo" = MMC. Problema de "dividir sem sobrar" = MDC.'],
-    fracoes_soma:['Método borboleta','Para somar frações com os de baixo diferentes: as asas são as multiplicações em cruz, o corpo é a multiplicação dos de baixo. Soma as asas e põe em cima do corpo. Nunca some os de baixo!','2/3 + 1/4: asas 2×4 = 8 e 1×3 = 3; corpo 3×4 = 12 → (8 + 3)/12 = 11/12.','No fim, veja se dá para simplificar (dividir em cima e embaixo pelo mesmo número).'],
+    fracoes_soma:['Método borboleta (somar e subtrair)','Para somar frações com os de baixo diferentes: as asas são as multiplicações em cruz, o corpo é a multiplicação dos de baixo. Soma as asas e põe em cima do corpo. Nunca some os de baixo!','2/3 + 1/4: asas 2×4 = 8 e 1×3 = 3; corpo 3×4 = 12 → (8 + 3)/12 = 11/12.','No fim, veja se dá para simplificar (dividir em cima e embaixo pelo mesmo número).'],
     fracao_quantidade:['Divide e multiplica','Para achar uma fração de um número: divide pelo de baixo e multiplica pelo de cima.','3/4 de 40: 40 ÷ 4 = 10; 10 × 3 = 30.','Faça a divisão primeiro: as contas ficam menores.'],
     decimais:['Vírgula embaixo de vírgula','Na soma e na subtração de decimais, alinhe as vírgulas e complete com zeros.','2,5 + 1,25 → 2,50 + 1,25 = 3,75.','Erro comum: alinhar pela direita como se fossem números inteiros.'],
     porcentagem:['Por cento é por cem','30% quer dizer 30 de cada 100. Para calcular, multiplique pelo número e divida por 100.','Um estojo de violino de R$ 150 com 20% de desconto: 150 × 20 ÷ 100 = 30 de desconto, então paga 120. Atalhos: 10% é dividir por 10; 50% é a metade; 25% é dividir por 4.','Desconto: calcule a porcentagem e tire do preço.'],
@@ -609,6 +616,44 @@ const LICOES = {
     sentido:['Quando a frase não é literal','Comparação usa "como". Metáfora compara sem "como". Hipérbole exagera. Personificação dá ações humanas às coisas.','"O Daniel é rápido como um raio" (comparação), "o Daniel é um furacão" (metáfora), "comi mil pastéis" (hipérbole), "o violino chorou" (personificação).','Pergunte: isso é de verdade ou é jeito de falar?'],
     pontuacao:['A vírgula no lugar certo','A vírgula separa itens de uma lista, o vocativo (quem é chamado) e expressões de tempo e lugar no começo.','Pedro, venha aqui! / Ontem, fui ao cinema. / Levei bola, água e lanche.','Nunca separe o sujeito do verbo com vírgula.'],
     verbos:['Viagem no tempo','O tempo do verbo mostra quando a ação acontece: passado (estudei), presente (estudo), futuro (estudarei). Imperativo é ordem ou pedido (estude!).','Fazer: eu fiz (passado), eu faço (presente), eu farei (futuro).','Infinitivo é o verbo "pelado", com -ar, -er ou -ir.']
+  }
+};
+
+/* ================= v19 (02/12/2026) — "Para decorar brincando": rimas, trava-línguas e piadas por assunto (aparece no Para estudar) ================= */
+const BRINCA = {
+  jaquinho: {
+    ortografia:[
+      ['Rima dos porquês','Pergunto POR QUE, separado e sem chapéu. Respondo PORQUE, juntinho, igual ao céu. No fim da pergunta, POR QUÊ ganha chapéu. Com "o" na frente, O PORQUÊ vira troféu.'],
+      ['Pergunta escondida','"Não sei por que ele saiu" também é pergunta (só que disfarçada): por isso fica POR QUE, separado. Teste: dá para trocar por "por qual motivo"? Então é separado.'],
+      ['Mau x mal','MAU é o contrário de BOM, MAL é o contrário de BEM. Mau humor (bom humor), dormi mal (dormi bem): o contrário diz quem é quem.'],
+      ['Trava-língua do mais e do mas','Mas o Daniel quer MAIS macarrão; mas MAIS macarrão o Daniel não quer mais não! (MAS = porém; MAIS = quantidade.)'],
+      ['A x HÁ','HÁ olha para trás, A olha para a frente: HÁ dois dias choveu, daqui A duas semanas tem simulado. Se der para trocar por "faz", é HÁ.'],
+      ['Trava-língua do SC','A ascensão do cientista que desceu na piscina sem consciência nasceu de uma ciência que cresce. (Todas com SC: ascensão, descer, piscina, consciência, nascer, crescer.)']],
+    acentuacao:[
+      ['Palmas na sílaba forte','Fale a palavra batendo uma palma na sílaba mais forte: MÚ-si-ca, LI-vro, ca-FÉ. A palma caiu na última? Oxítona. Na penúltima? Paroxítona. Na antepenúltima? Proparoxítona.'],
+      ['Rima da proparoxítona','Proparoxítona, sem perdão: todas levam acento, sem exceção! Música, lâmpada, pássaro, árvore… se a palma caiu lá atrás, põe o chapéu.'],
+      ['Piada','Por que a palavra "livro" não usa acento? Porque é paroxítona terminada em O, e paroxítona com O fica sem chapéu, igual o violinista no ensaio!']],
+    concordancia:[
+      ['Rima do FAZ','FAZ dois anos que toco violino: o tempo é sozinho, então FAZ fica no singular, menino! (Nunca "fazem dois anos".)'],
+      ['Rima do HAVIA','HAVIA muitas pessoas na festa: o HAVER de existir é solitário, nunca vira "haviam", não tem plural no armário.'],
+      ['Piada','O professor: — Jaquinho, complete: "Houveram muitos alunos". — Não dá, professor! O verbo HAVER de existir mora sozinho: é HOUVE muitos alunos.'],
+      ['Pergunta mágica','Antes de escolher o verbo, pergunte "quem?" ou "o quê?". Quem chegou? Os convidados (plural) → CHEGARAM.']],
+    fracoes_soma:[
+      ['E na subtração? A mesma borboleta!','Asas em cruz, corpo embaixo, igualzinho à soma. A única diferença: em vez de SOMAR as asas, SUBTRAIA a asa da esquerda menos a da direita.'],
+      ['Passo a passo de 3/4 − 1/6','Asa da esquerda: 3 × 6 = 18. Asa da direita: 1 × 4 = 4. Corpo: 4 × 6 = 24. Asas: 18 − 4 = 14. Resultado: 14/24 = 7/12 (dividindo tudo por 2).'],
+      ['Rima da borboleta','Cruzou, multiplicou; embaixo, o corpo juntou. Na soma as asas se abraçam, na subtração uma asa a outra passa!'],
+      ['Cuidado','Nunca subtraia os de baixo: 3/4 − 1/6 NÃO é 2/−2. O de baixo é sempre o corpo (4 × 6).']]
+  },
+  maia: {
+    fracoes:[
+      ['A pizza da linda do papai','O número de baixo diz em quantos pedaços a pizza foi cortada; o de cima, quantos pedaços a Maya pegou. 3/4 = pizza em 4 pedaços, Maya pegou 3 (e o James chorou pelo último).'],
+      ['Rima','Embaixo eu corto, em cima eu como: o de baixo divide, o de cima é o que eu tomo!']],
+    dinheiro:[
+      ['Troco contando para a frente','Brinque de lojinha: o batom custa R$ 6,50 e a Maya paga com R$ 10,00. Conte do preço até o valor pago: 6,50 → 7,00 (50 centavos) → 10,00 (mais 3 reais). Troco: R$ 3,50.'],
+      ['Rima','Do preço eu subo até o que paguei: o caminho que andei é o troco que ganhei!']],
+    divisao:[
+      ['Dividir é distribuir','Divida 12 bombons entre 3 bonecas, um para cada de cada vez: cada boneca fica com 4. 12 ÷ 3 = 4.'],
+      ['Rima','Dividir é repartir, um pra cada sem fugir; no final eu confiro: a tabuada me faz sorrir!']]
   }
 };
 
@@ -1232,7 +1277,7 @@ const limPressa=q=>q.texto?7:4;   // segundos mínimos antes de responder sem co
 /* ================= salvar também o que foi respondido no meio ================= */
 function respondidas(r){ return r ? r.qs.map((q,i)=>({q,i})).filter(o=>r.resp[o.i]!=null) : []; }
 function sessaoDoRun(parcial){
-  const ts=Date.now(), its=respondidas(run).map(({q,i})=>{ const o={skill:q.skill,qid:q.qid,ok:run.resp[i]===q.a}; if(run.tq[i]!=null) o.t=run.tq[i]; if(run.rap[i]) o.r=1; if(q.nv) o.nv=q.nv; if(q.gemea) o.g=1; if(q.etapa) o.e=q.etapa; if(q.revisao) o.rv=1; if(q.fato) o.f=q.fato; if(q.desafio) o.d=1; return o; });
+  const ts=Date.now(), its=respondidas(run).map(({q,i})=>{ const o={skill:q.skill,qid:q.qid,ok:run.resp[i]===q.a}; if(run.tq[i]!=null) o.t=run.tq[i]; if(run.rap[i]) o.r=1; if(q.nv) o.nv=q.nv; if(q.gemea) o.g=1; if(q.etapa) o.e=q.etapa; if(q.revisao) o.rv=1; if(q.fato) o.f=q.fato; if(q.palavra) o.pd=1; if(q.desafio) o.d=1; return o; });
   const s={id:run.id, kid:run.kid, tipo:run.tipo, date:today(), ts, serie:serieDe(run.kid), dur:Math.round((ts-run.t0)/1000), items:its, score:its.filter(i=>i.ok).length};
   if(parcial) s.parcial=true;
   return s;
@@ -1560,6 +1605,53 @@ function gradeTabuada(){
   return `<div style="overflow-x:auto"><table style="border-collapse:separate;border-spacing:3px;width:100%;min-width:520px">${[6,7,8,9].map(n=>`<tr>${[2,3,4,5,6,7,8,9,10].map(m=>cel(n,m)).join('')}</tr>`).join('')}</table></div><p class="note">Cada quadradinho mostra as 3 últimas vezes que o fato apareceu (✓ acertou, ✗ errou). Verde: 2 ou mais acertos e o último certo. Amarelo: último certo, mas ainda oscila. Vermelho: errou da última vez. Cinza: ainda não apareceu.</p>`;
 }
 /* Texto das regras do treino (tela inicial e Painel): Maya = tabuada + dominados fora; Jaquinho = nível desafio. */
+/* v20 — Missão da semana (Maya): as 2 tabuadas (6 a 9) menos treinadas nos últimos 7 dias (empate: a de menor acerto).
+   Elas aparecem garantidas em todo treino, com botão de prática direto na tela inicial. */
+function missaoSemana(){
+  const ini=(()=>{ const d=new Date(); d.setDate(d.getDate()-6); return ymd(d); })();
+  const it=itemsDe('maia').filter(i=>/^tabuada/.test(i.skill) && i.date>=ini);
+  const st=TABS_MAYA.map(t=>{ const l=it.filter(i=>i.skill===t); return {t, n:l.length, ok:l.filter(i=>i.ok).length, pct:l.length?l.filter(i=>i.ok).length/l.length:0}; });
+  return st.sort((a,b)=>(a.n-b.n)||(a.pct-b.pct)).slice(0,2);
+}
+function cardMissao(k){
+  if(k!=='maia') return '';
+  const ms=missaoSemana().sort((a,b)=>a.t<b.t?-1:1), nome=t=>t.replace('tabuada','');
+  return `<section class="card" style="border:2px solid var(--maia)"><h3>Missão da semana: tabuada do ${nome(ms[0].t)} e do ${nome(ms[1].t)}</h3>
+    <p class="muted" style="margin:0">São as duas tabuadas que você menos treinou nos últimos 7 dias. Elas aparecem em todo treino do dia, e você também pode praticar direto aqui. A missão muda sozinha quando você treinar as outras.</p>
+    <div class="row">${ms.map(m=>`<span class="pill">Tabuada do ${nome(m.t)}: ${m.n} ${m.n===1?'questão':'questões'} na semana${m.n?`, ${Math.round(100*m.pct)}% de acerto`:''}</span>`).join('')}</div>
+    <div class="row">${ms.map(m=>`<button class="btn" data-missao="${m.t}">Praticar tabuada do ${nome(m.t)} (10)</button>`).join('')}</div></section>`;
+}
+/* v20 — Minhas palavras difíceis (Jaquinho, pedido dele: "quero que você faça eu lembrar disso"):
+   toda questão de ortografia ou acentuação que ele erra entra na lista e volta nos treinos (até 2 por treino, uma vez por dia)
+   até ele acertar em 3 dias diferentes depois do último erro. */
+const PD_KIDS=['jaquinho'], PD_SKILLS=['ortografia','acentuacao'];
+function palavrasDificeis(k){
+  if(!PD_KIDS.includes(k)) return [];
+  const st={};
+  for(const i of itemsDe(k).filter(i=>PD_SKILLS.includes(i.skill))){
+    if(!i.ok) st[i.qid]={qid:i.qid, skill:i.skill, ultErro:i.date, dias:new Set(), ult:i.date};
+    else if(st[i.qid]){ st[i.qid].ult=i.date; if(i.date>st[i.qid].ultErro) st[i.qid].dias.add(i.date); }
+  }
+  const B=bancoPT(k);
+  return Object.values(st).filter(x=>x.dias.size<3 && B.map[x.qid]).map(x=>({...x, n:x.dias.size, o:B.map[x.qid]}));
+}
+function textoPalavras(k){
+  const l=palavrasDificeis(k); if(!PD_KIDS.includes(k)) return '';
+  return `<p><strong>Palavras difíceis:</strong> ${l.length?`${l.length} na lista (cada uma sai depois de acertar em 3 dias diferentes): ${l.map(x=>`${esc(x.o.ops[0])} ${'●'.repeat(x.n)}${'○'.repeat(3-x.n)}`).join(' · ')}.`:'nenhuma na lista agora.'}</p>`;
+}
+function cardPalavras(k){
+  if(!PD_KIDS.includes(k)) return '';
+  const l=palavrasDificeis(k);
+  return `<section class="card"><div class="row" style="justify-content:space-between"><h3>Minhas palavras difíceis</h3>${l.length?`<button class="btn ghost" data-palavras="1">Praticar minhas palavras (${Math.min(10,l.length)})</button>`:''}</div>
+    <p class="muted" style="margin:0">Toda questão de ortografia ou acentuação que você erra entra aqui e volta nos treinos (até 2 por treino) até você acertar em 3 dias diferentes. Cada bolinha cheia é um dia que você acertou.</p>
+    ${l.length?`<ul class="focuslist">${l.map(x=>`<li><span><strong>${esc(x.o.ops[0])}</strong> <span class="muted" style="font-size:13px">· ${esc(x.o.q.length>60?x.o.q.slice(0,57)+'…':x.o.q)}</span></span><span aria-label="${x.n} de 3 dias">${'●'.repeat(x.n)}${'○'.repeat(3-x.n)}</span></li>`).join('')}</ul>`:'<p>Nenhuma palavra difícil agora. Quando errar uma, ela aparece aqui.</p>'}</section>`;
+}
+document.addEventListener('click',e=>{
+  const m=e.target.closest('[data-missao],[data-palavras]'); if(!m) return;
+  if(m.dataset.missao){ iniciarRun(montarPratica(kid,m.dataset.missao,10),'pratica'); }
+  else { const l=palavrasDificeis(kid).sort((a,b)=>a.ult<b.ult?-1:1).slice(0,10); iniciarRun(shuffle(l.map(x=>questaoPT(kid,x.o,{palavra:true}))),'pratica'); }
+  view='treino'; render(); window.scrollTo({top:0});
+});
 function textoRegrasTreino(k){
   if(k==='maia'){ const dom=dominadosMaya(), ptTodo=Object.keys(SKILLS.maia).filter(s=>!SKILLS.maia[s].mat).every(s=>dom.includes(s));
     return `<p><strong>Foco na tabuada do 6 ao 9:</strong> pelo menos 3 questões de tabuada em cada treino.</p>${dom.length?`<p><strong>Fora do treino diário</strong> (já dominados: 90% ou mais nas últimas 12 respostas; continuam no simulado e na prática): ${dom.map(s=>SKILLS.maia[s].nome).join(', ')}.${ptTodo?' Como todo o Português está dominado, o treino traz só 2 questões de interpretação para manter, e o resto é Matemática.':''}</p>`:''}`; }
@@ -1579,6 +1671,9 @@ function montarTreino(k,tipo='treino'){
       if(e.mat ? fMat<=0 : fPt<=0) continue;
       const q=questaoRevisao(k,e,B); if(!q) continue;
       qs.push(q); revK.add(e.chave); if(e.mat) fMat--; else { fPt--; usados.add(q.qid); } cont[e.skill]=(cont[e.skill]||0)+1;
+    }
+    for(const x of palavrasDificeis(k).filter(x=>x.ult!==today() && !revK.has(x.qid)).sort((a,b)=>a.ult<b.ult?-1:1).slice(0,2)){
+      if(fPt<=0) break; qs.push(questaoPT(k,x.o,{palavra:true})); usados.add(x.qid); revK.add(x.qid); fPt--; cont[x.skill]=(cont[x.skill]||0)+1;
     }
     for(const d of devidos(k).filter(d=>!revK.has(d.mat?'sk:'+d.skill:d.qid)).slice(0,revK.size?2:3)){
       if(d.mat && fMat>0){ qs.push(questaoMat(k,d.skill,{reforco:true})); fMat--; cont[d.skill]=(cont[d.skill]||0)+1; }
@@ -1602,6 +1697,9 @@ function montarTreino(k,tipo='treino'){
   /* v18 — Maya: pelo menos 3 questões de tabuada (6 a 9) por treino, priorizando a tabuada mais fraca. */
   if(k==='maia' && tipo==='treino'){ const tabs=['tabuada6','tabuada7','tabuada8','tabuada9'].sort((a,b)=>peso(b)-peso(a)); let nt=escolhidas.filter(s=>/^tabuada/.test(s)).length, t=0;
     for(let i=0;i<escolhidas.length && nt<3;i++){ if(SKILLS[k][escolhidas[i]].mat && !/^tabuada/.test(escolhidas[i])){ escolhidas[i]=tabs[t++%tabs.length]; nt++; } } }
+  /* v20 — Maya: as 2 tabuadas da missão da semana entram em todo treino. */
+  if(k==='maia' && tipo==='treino'){ const ms=missaoSemana().map(x=>x.t);
+    for(const mt of ms){ if(escolhidas.includes(mt)) continue; let j=escolhidas.findIndex(s=>/^tabuada/.test(s) && !ms.includes(s)); if(j<0) j=escolhidas.findIndex(s=>SKILLS[k][s].mat && !/^tabuada/.test(s)); if(j>=0) escolhidas[j]=mt; } }
   /* Maya com Português acima de 90%: pelo menos 2 das 5 de Português são de interpretação (textos maiores, como na prova). */
   if(k==='maia' && tipo==='treino' && (acerto(k,false)??0)>=90){ let ni=escolhidas.filter(s=>s==='interpretacao').length; for(let i=0;i<escolhidas.length && ni<2;i++){ if(!SKILLS[k][escolhidas[i]].mat && escolhidas[i]!=='interpretacao'){ escolhidas[i]='interpretacao'; ni++; } } }
   for(const sk of escolhidas){
@@ -1682,7 +1780,7 @@ function ligarLogin(){
 function telaInicio(){
   const K=KIDS[kid], seq=sequencia(kid), feitoHoje=sessions.some(s=>s.kid===kid&&s.date===today()&&(s.tipo||'treino')==='treino'&&!s.parcial), f=foco(kid,2).map(s=>SKILLS[kid][s].nome), rev=devidos(kid).length;
   const nSim = kid==='jaquinho'?30:20;
-  return `<section class="card">
+  return `${cardMissao(kid)}<section class="card">
     <div class="hero">
       <div style="display:flex;flex-direction:column;gap:10px">
         <h2>${feitoHoje?'Treino de hoje feito! Quer mais um?':`${K.ola} Bora para a missão de hoje?`}</h2>
@@ -1699,6 +1797,7 @@ function telaInicio(){
     </div>
   </section>
   <section class="card"><h3>${kid==='maia'?'Como está o seu treino':'Seu nível'}</h3>${textoRegrasTreino(kid)}</section>
+  ${cardPalavras(kid)}
   ${cardRecadosCrianca()}
   ${cardRevisao(kid)}
   ${cardMedalhas(kid)}
@@ -1724,7 +1823,7 @@ function telaQuestao(){
   let fb=''; if(resp!=null && !sim){ const ok=resp===q.a; fb=`<div class="feedback ${ok?'ok':'no'}" role="status"><b>${esc(ok?pick(K.vivas):pick(K.forca))}</b><span>${esc(q.ex)}</span>${q.temGemea?'<span><strong>Agora vem uma gêmea:</strong> uma questão parecida, para fixar o jeito certo.</span>':''}</div>`; }
   const titulo = sim ? 'Simulado' : run.tipo==='refazer' ? 'Refazendo' : run.tipo==='pratica' ? 'Praticando' : '';
   return `<section class="card">
-    <div class="qhead"><span class="row" style="gap:6px">${q.revisao?'<span class="tag ref">Revisão do simulado</span>':''}${q.desafio?'<span class="tag ref">Desafio</span>':''}${q.reforco?'<span class="tag ref">Reforço</span>':''}${q.gemea?'<span class="tag ref">Gêmea</span>':''}${q.etapa?`<span class="tag ref">Etapa ${q.etapa} de 3</span>`:''}${titulo?`<span class="tag ref">${titulo}</span>`:''}<span class="tag">${SKILLS[kid][q.skill].mat?'Matemática':'Português'} · ${SKILLS[kid][q.skill].nome}${q.nv?` · degrau ${q.nv} de ${DEGRAUS[q.skill]||3}`:''}</span></span><span>${sim?`<span id="timer">${mmss(Math.round((Date.now()-run.t0)/1000))}</span> · `:''}${run.i+1} de ${run.qs.length}</span></div>
+    <div class="qhead"><span class="row" style="gap:6px">${q.revisao?'<span class="tag ref">Revisão do simulado</span>':''}${q.palavra?'<span class="tag ref">Palavra difícil</span>':''}${q.desafio?'<span class="tag ref">Desafio</span>':''}${q.reforco?'<span class="tag ref">Reforço</span>':''}${q.gemea?'<span class="tag ref">Gêmea</span>':''}${q.etapa?`<span class="tag ref">Etapa ${q.etapa} de 3</span>`:''}${titulo?`<span class="tag ref">${titulo}</span>`:''}<span class="tag">${SKILLS[kid][q.skill].mat?'Matemática':'Português'} · ${SKILLS[kid][q.skill].nome}${q.nv?` · degrau ${q.nv} de ${DEGRAUS[q.skill]||3}`:''}</span></span><span>${sim?`<span id="timer">${mmss(Math.round((Date.now()-run.t0)/1000))}</span> · `:''}${run.i+1} de ${run.qs.length}</span></div>
     <div class="progress" aria-hidden="true"><i style="width:${(run.i+(resp!=null?1:0))/run.qs.length*100}%"></i></div>
     ${q.texto?`<div class="texto">${esc(q.texto)}</div>`:''}
     <p class="qtext">${esc(q.q)}</p>
@@ -1806,7 +1905,8 @@ function telaEstudar(focoSk){
     <input id="busca-estudo" type="search" placeholder="Buscar assunto (ex.: ${kid==='maia'?'troco, divisão, vírgula':'frações, MMC, acento'})" autocomplete="off" oninput="filtrarEstudo()" aria-label="Buscar assunto" style="width:100%;font:600 16px var(--font-body);padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink)">
     <div class="seg" role="group" aria-label="Filtrar por matéria"><button data-area="todos" aria-pressed="true" onclick="areaEstudo(this)">Todos</button><button data-area="mat" aria-pressed="false" onclick="areaEstudo(this)">Matemática</button><button data-area="port" aria-pressed="false" onclick="areaEstudo(this)">Português</button></div>
     <p class="muted" id="busca-vazio" hidden>Nenhum assunto encontrado. Tente outra palavra.</p></section>
-  <div class="grid2">${ordem.map(sk=>{ const [t,txt,ex,dica]=LICOES[kid][sk]; const D=DET[kid][sk]; const busca=raizes([SKILLS[kid][sk].nome,t,txt,ex,dica,...(D?D.p:[]),DET2[kid][sk]?.r||''].join(' ')); return `<article class="lesson ${f.has(sk)?'focus':''}" data-busca="${esc(busca)}" data-area-sk="${SKILLS[kid][sk].mat?'mat':'port'}"><span class="tag" style="align-self:flex-start">${SKILLS[kid][sk].mat?'Matemática':'Português'} · ${SKILLS[kid][sk].nome}</span><h3>${esc(t)}</h3><p>${esc(txt)}</p><div class="ex">${esc(ex)}</div><p class="dica">Dica: ${esc(dica)}</p>
+  <div class="grid2">${ordem.map(sk=>{ const [t,txt,ex,dica]=LICOES[kid][sk]; const D=DET[kid][sk]; const busca=raizes([SKILLS[kid][sk].nome,t,txt,ex,dica,...(D?D.p:[]),DET2[kid][sk]?.r||'',...(BRINCA[kid]?.[sk]||[]).flat()].join(' ')); return `<article class="lesson ${f.has(sk)?'focus':''}" data-busca="${esc(busca)}" data-area-sk="${SKILLS[kid][sk].mat?'mat':'port'}"><span class="tag" style="align-self:flex-start">${SKILLS[kid][sk].mat?'Matemática':'Português'} · ${SKILLS[kid][sk].nome}</span><h3>${esc(t)}</h3><p>${esc(txt)}</p><div class="ex">${esc(ex)}</div><p class="dica">Dica: ${esc(dica)}</p>
+    ${BRINCA[kid]?.[sk]?`<div class="ex" style="border-left:4px solid var(--accent, #8b5cf6)"><h4 style="margin:0 0 6px">🎵 Para decorar brincando</h4>${BRINCA[kid][sk].map(([t,x])=>`<p style="margin:6px 0"><strong>${esc(t)}:</strong> ${esc(x)}</p>`).join('')}</div>`:''}
     ${D?`<details class="mais" id="det-${sk}"><summary>Explicação completa</summary>
       <h4>Passo a passo</h4><ol>${D.p.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
       <h4>Exemplos resolvidos</h4>${D.e.map(([q,r])=>`<div class="ex"><strong>${esc(q)}</strong><br>${esc(r)}</div>`).join('')}
@@ -1847,6 +1947,7 @@ function telaPainel(){
       <div class="row"><span class="pill">${nS} ${nS===1?'treino':'treinos'}</span><span class="pill">${sequencia(k)} ${sequencia(k)===1?'dia seguido':'dias seguidos'}</span><span class="pill">Mat ${acerto(k,true)??'—'}%</span><span class="pill">Port ${acerto(k,false)??'—'}%</span>${ult?`<span class="pill">Último: ${ult.date.slice(8)}/${ult.date.slice(5,7)}</span>`:''}</div>
       ${(()=>{ const rv=devidos(k).length, sims=sessions.filter(x=>x.kid===k&&x.tipo==='simulado').sort((a,b)=>b.ts-a.ts).slice(0,5); return `<p>Reforço pendente: <strong>${rv}</strong> ${rv===1?'questão':'questões'} que ${K.nome} errou e que voltam nos próximos treinos.</p>${sims.length?`<p>Simulados: ${sims.map(x=>`${x.date.slice(8)}/${x.date.slice(5,7)} → <strong>${x.score}/${x.items.length}</strong> (${Math.round(100*x.score/x.items.length)}%)`).join(' · ')}</p>`:'<p class="muted">Nenhum simulado completo ainda.</p>'}`; })()}
       ${textoRegrasTreino(k)}
+      ${k==='maia'?`<p><strong>Missão da semana:</strong> ${missaoSemana().map(m=>`tabuada do ${m.t.replace('tabuada','')} (${m.n} na semana)`).join(' e ')}. São as 2 menos treinadas nos últimos 7 dias e entram em todo treino.</p>`:textoPalavras(k)}
       ${k==='maia'?`<h3>Tabuada do 6 ao 9</h3>${gradeTabuada()}`:''}
       ${k==='maia'?`<p>Troco em degraus: Maya está no <strong>degrau ${degrauTroco()} de 3</strong> (1 = reais inteiros · 2 = ,00 e ,50 · 3 = centavos quebrados). Sobe com 4 acertos seguidos.</p><p>Divisão em degraus: Maya está no <strong>degrau ${degrauDe('divisao')} de 4</strong> (1 = ÷2 a ÷5 · 2 = ÷6 a ÷9 · 3 = com resto · 4 = resultado com 2 algarismos). Sobe com 4 acertos seguidos; desce com 3 erros seguidos.</p>`:''}
       ${k==='jaquinho'?(()=>{ const it=itemsDe(k).filter(i=>i.e), nm=['asas (cruz)','corpo (baixo)','somar']; return `<p>Soma de frações ${emEtapas()?'<strong>em 3 etapas</strong> (até ficar verde)':'já dominada: voltou ao formato normal'}.${it.length?' Acerto por etapa: '+[1,2,3].map(e=>{ const l=it.filter(i=>i.e===e); return `${nm[e-1]} ${l.length?Math.round(100*l.filter(i=>i.ok).length/l.length)+'% ('+l.length+')':'—'}`; }).join(' · ')+'.':''}</p>`; })():''}
