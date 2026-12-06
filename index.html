@@ -396,14 +396,15 @@ const GEN = {
     },
     divisibilidade(){
       const k=pick([2,3,4,5,9]); const regras={2:'termina em número par',3:'a soma dos algarismos é múltiplo de 3',4:'os dois últimos algarismos formam um múltiplo de 4',5:'termina em 0 ou 5',9:'a soma dos algarismos é múltiplo de 9'};
-      let c; do{ c=rnd(100,999); }while(c%k); const ws=new Set(); while(ws.size<3){ const w=rnd(100,999); if(w%k) ws.add(w); }
+      /* v21 (recado do Jaquinho "tá tudo errado"): só números NÃO divisíveis viram alternativa errada, dos dois lados da certa; sem preenchimento automático */
+      let c; do{ c=rnd(200,899); }while(c%k); const ws=new Set(); let g=0; while(ws.size<8 && g++<500){ const w=c+pick([-1,1])*rnd(3,99); if(w>=100 && w<=999 && w%k && w!==c) ws.add(w); }
       /* v20 (recado do Jaquinho "explique melhor o porquê"): a explicação mostra a regra aplicada na certa e numa errada */
       const prova=n=>{ const ds=String(n).split('').map(Number), soma=ds.reduce((a,b)=>a+b,0), u=ds[ds.length-1];
         if(k===3||k===9) return `${ds.join(' + ')} = ${soma}, ${soma%k?'que NÃO está':'que está'} na tabuada do ${k}`;
         if(k===2) return `termina em ${u}, que é ${u%2?'ímpar':'par'}`;
         if(k===5) return `termina em ${u}`;
         return `os dois últimos algarismos formam ${n%100}, ${(n%100)%4?'que NÃO está':'que está'} na tabuada do 4`; };
-      const res=mc(c,[...ws]), w0=+String(res.options.find((o,i)=>i!==res.a)).replace(/\./g,'');
+      const res=mc(c,[...ws],()=>'-'), w0=+String(res.options.find((o,i)=>i!==res.a)).replace(/\./g,'');
       return { q:`Qual destes números é divisível por ${k}?`, ...res, ex:`Regra: é divisível por ${k} quando ${regras[k]}. ${c}: ${prova(c)} → divisível (${c} ÷ ${k} = ${c/k}). Já o ${N(w0)}: ${prova(w0)} → não é divisível.` };
     }
   }
@@ -1312,7 +1313,8 @@ function etapasFracoes(){
   const a=rnd(1,b-1), c=rnd(1,d-1), x=a*d, y=c*b, m=b*d, certo=frac(x+y,m), val=(n,dd)=>n/dd;
   const conta=`${a}/${b} + ${c}/${d}`;
   const e1={ q:`Etapa 1 de 3 — Método borboleta em ${conta}. As asas: multiplique em cruz (o de cima de uma pelo de baixo da outra). Quais são as asas?`,
-    ...mc(`${x} e ${y}`,[`${a*b} e ${c*d}`,`${a*c} e ${m}`,`${a+d} e ${c+b}`,`${x} e ${c*d}`,`${a*b} e ${y}`],k=>`${x+k} e ${y}`),
+    // v21: nenhuma errada pode ter os mesmos dois números da certa em outra ordem ("6 e 4" x "4 e 6" pareciam duas respostas certas)
+    ...(()=>{ const par=w=>w.split(' e ').map(Number).sort((p,q)=>p-q).join(','), certo=`${x} e ${y}`, okW=w=>par(w)!==par(certo); return mc(certo,[`${a*b} e ${c*d}`,`${a*c} e ${m}`,`${a+d} e ${c+b}`,`${x} e ${c*d}`,`${a*b} e ${y}`].filter(okW),k=>{ const w=`${x+k} e ${y}`; return okW(w)?w:'-'; }); })(),
     ex:`Asa da esquerda: ${a} × ${d} = ${x}. Asa da direita: ${c} × ${b} = ${y}. É sempre em cruz: cima de uma × baixo da outra.` };
   const e2={ q:`Etapa 2 de 3 — O corpo da borboleta: multiplique os de baixo de ${conta}. Quanto dá?`,
     ...mc(m,[b+d,lcm(b,d)!==m?lcm(b,d):m+b,m+d,m*2]),
@@ -1591,12 +1593,18 @@ function questaoPT(k,o,extra){ const sh=shuffle(o.ops); return {skill:o.skill,qi
 /* v18 — Nível desafio (Jaquinho): assunto com 90% ou mais nas últimas 12 respostas (mínimo 12) ganha questões mais difíceis, no estilo das provas de bolsa, em 7 de cada 10 questões. Vale também no simulado. */
 const ehDominado=(k,sk)=>{ const v=maestria(k)[sk]; return !!v && v.n>=12 && v.wn>0 && v.c/v.wn>=0.9; };
 const emDesafio=sk=>!!DESAFIO[sk] && ehDominado('jaquinho',sk);
-function questaoMat(k,sk,extra){ const nv=(k==='maia'&&DEGRAUS[sk])?degrauDe(sk):undefined; const dsf=k==='jaquinho' && emDesafio(sk) && Math.random()<.7; const g=dsf?DESAFIO[sk]():GEN[k][sk](serieDe(k),nv); return {skill:sk,qid:sk+'-gen',q:g.q,options:g.options,a:g.a,ex:g.ex,...(g.fato?{fato:g.fato}:{}),...(dsf?{desafio:true}:{}),...(nv?{nv}:{}),...extra}; }
+/* v21 — Nível desafio da Maya: assunto de Matemática dominado (90%+ nas últimas 12) volta ao treino com questões do nível 5º ano
+   (números maiores, frações não unitárias, durações longas, troco maior, divisão com quociente maior) em 7 de cada 10, também no simulado. */
+const DESAFIO_MAYA=['valor_posicional','adicao','subtracao','multiplicacao','divisao','fracoes','dinheiro','tempo'];
+const emDesafioMaya=sk=>DESAFIO_MAYA.includes(sk) && serieDe('maia')<5 && ehDominado('maia',sk);
+/* Tabuada concluída: as 4 tabuadas (6 a 9) com 90%+ nas últimas 12 → saem do foco do treino (continuam na prática). */
+const tabuadaConcluida=()=>['tabuada6','tabuada7','tabuada8','tabuada9'].every(t=>ehDominado('maia',t));
+function questaoMat(k,sk,extra){ const nv=(k==='maia'&&DEGRAUS[sk])?degrauDe(sk):undefined; const dsfM=k==='maia' && emDesafioMaya(sk) && Math.random()<.7; const dsf=(k==='jaquinho' && emDesafio(sk) && Math.random()<.7) || dsfM; const g=(dsf&&!dsfM)?DESAFIO[sk]():GEN[k][sk](dsfM?5:serieDe(k),nv); return {skill:sk,qid:sk+'-gen',q:g.q,options:g.options,a:g.a,ex:g.ex,...(g.fato?{fato:g.fato}:{}),...(dsf?{desafio:true}:{}),...(nv?{nv}:{}),...extra}; }
 /* Quando a criança viu cada questão de Português pela última vez (-1 = nunca viu). */
 function ultimaVez(k){ const m={}; itemsDe(k).forEach((i,n)=>m[i.qid]=n); return q=>q in m?m[q]:-1; }
 function escolherPT(k,banco,uv){ if(!banco.length) return null; const nunca=banco.filter(o=>uv(o.qid)<0); if(nunca.length) return pick(nunca); return pick([...banco].sort((a,b)=>uv(a.qid)-uv(b.qid)).slice(0,3)); }
 const TABS_MAYA=['tabuada6','tabuada7','tabuada8','tabuada9'];
-function dominadosMaya(){ return Object.keys(SKILLS.maia).filter(s=>!/^tabuada/.test(s) && ehDominado('maia',s)); }
+function dominadosMaya(){ return Object.keys(SKILLS.maia).filter(s=>!/^tabuada/.test(s) && !DESAFIO_MAYA.includes(s) && ehDominado('maia',s)); }
 /* Grade da tabuada (Painel): cada fato 6×2…9×10 com as últimas respostas. */
 function gradeTabuada(){
   const hist={}; itemsDe('maia').filter(i=>i.f).forEach(i=>(hist[i.f]=hist[i.f]||[]).push(i.ok));
@@ -1609,17 +1617,19 @@ function gradeTabuada(){
    Elas aparecem garantidas em todo treino, com botão de prática direto na tela inicial. */
 function missaoSemana(){
   const ini=(()=>{ const d=new Date(); d.setDate(d.getDate()-6); return ymd(d); })();
+  if(tabuadaConcluida()){ const m=maestria('maia'), it2=itemsDe('maia').filter(i=>i.date>=ini);
+    return Object.keys(SKILLS.maia).filter(s=>SKILLS.maia[s].mat && !/^tabuada/.test(s) && s!=='perimetro').map(t=>{ const l=it2.filter(i=>i.skill===t), v=m[t]; return {t, n:l.length, ok:l.filter(i=>i.ok).length, pct:l.length?l.filter(i=>i.ok).length/l.length:0, dom:v.wn?v.c/v.wn:0}; }).sort((a,b)=>a.dom-b.dom).slice(0,2); }
   const it=itemsDe('maia').filter(i=>/^tabuada/.test(i.skill) && i.date>=ini);
   const st=TABS_MAYA.map(t=>{ const l=it.filter(i=>i.skill===t); return {t, n:l.length, ok:l.filter(i=>i.ok).length, pct:l.length?l.filter(i=>i.ok).length/l.length:0}; });
   return st.sort((a,b)=>(a.n-b.n)||(a.pct-b.pct)).slice(0,2);
 }
 function cardMissao(k){
   if(k!=='maia') return '';
-  const ms=missaoSemana().sort((a,b)=>a.t<b.t?-1:1), nome=t=>t.replace('tabuada','');
-  return `<section class="card" style="border:2px solid var(--maia)"><h3>Missão da semana: tabuada do ${nome(ms[0].t)} e do ${nome(ms[1].t)}</h3>
-    <p class="muted" style="margin:0">São as duas tabuadas que você menos treinou nos últimos 7 dias. Elas aparecem em todo treino do dia, e você também pode praticar direto aqui. A missão muda sozinha quando você treinar as outras.</p>
-    <div class="row">${ms.map(m=>`<span class="pill">Tabuada do ${nome(m.t)}: ${m.n} ${m.n===1?'questão':'questões'} na semana${m.n?`, ${Math.round(100*m.pct)}% de acerto`:''}</span>`).join('')}</div>
-    <div class="row">${ms.map(m=>`<button class="btn" data-missao="${m.t}">Praticar tabuada do ${nome(m.t)} (10)</button>`).join('')}</div></section>`;
+  const tc=tabuadaConcluida(), ms=missaoSemana().sort((a,b)=>a.t<b.t?-1:1), nome=t=>tc?SKILLS.maia[t].nome:'tabuada do '+t.replace('tabuada','');
+  return `<section class="card" style="border:2px solid var(--maia)">${tc?'<p style="margin:0"><strong>Tabuada do 6 ao 9 concluída! Próximo nível liberado.</strong></p>':''}<h3>Missão da semana: ${nome(ms[0].t)} e ${nome(ms[1].t)}</h3>
+    <p class="muted" style="margin:0">${tc?'São os dois assuntos de Matemática em que você ainda erra mais (acerto mais baixo nas últimas 12 respostas). Eles aparecem em todo treino do dia, e você também pode praticar direto aqui.':'São as duas tabuadas que você menos treinou nos últimos 7 dias. Elas aparecem em todo treino do dia, e você também pode praticar direto aqui. A missão muda sozinha quando você treinar as outras.'}</p>
+    <div class="row">${ms.map(m=>`<span class="pill">${nome(m.t)}: ${m.n} ${m.n===1?'questão':'questões'} na semana${m.n?`, ${Math.round(100*m.pct)}% de acerto`:''}</span>`).join('')}</div>
+    <div class="row">${ms.map(m=>`<button class="btn" data-missao="${m.t}">Praticar ${nome(m.t)} (10)</button>`).join('')}</div></section>`;
 }
 /* v20 — Minhas palavras difíceis (Jaquinho, pedido dele: "quero que você faça eu lembrar disso"):
    toda questão de ortografia ou acentuação que ele erra entra na lista e volta nos treinos (até 2 por treino, uma vez por dia)
@@ -1654,7 +1664,8 @@ document.addEventListener('click',e=>{
 });
 function textoRegrasTreino(k){
   if(k==='maia'){ const dom=dominadosMaya(), ptTodo=Object.keys(SKILLS.maia).filter(s=>!SKILLS.maia[s].mat).every(s=>dom.includes(s));
-    return `<p><strong>Foco na tabuada do 6 ao 9:</strong> pelo menos 3 questões de tabuada em cada treino.</p>${dom.length?`<p><strong>Fora do treino diário</strong> (já dominados: 90% ou mais nas últimas 12 respostas; continuam no simulado e na prática): ${dom.map(s=>SKILLS.maia[s].nome).join(', ')}.${ptTodo?' Como todo o Português está dominado, o treino traz só 2 questões de interpretação para manter, e o resto é Matemática.':''}</p>`:''}`; }
+    const dsM=DESAFIO_MAYA.filter(emDesafioMaya);
+    return `${tabuadaConcluida()?'<p><strong>Tabuada do 6 ao 9 concluída</strong> (90% ou mais nas últimas 12 de cada): ela sai do treino diário e continua na prática.</p>':'<p><strong>Foco na tabuada do 6 ao 9:</strong> pelo menos 3 questões de tabuada em cada treino.</p>'}<p><strong>Nível desafio:</strong> assunto de Matemática com 90% ou mais nas últimas 12 respostas volta ao treino com questões do nível 5º ano (números maiores e mais passos) em 7 de cada 10, também no simulado.${dsM.length?` Em desafio agora: ${dsM.map(s=>SKILLS.maia[s].nome).join(', ')}.`:' Nenhum assunto em desafio ainda.'}</p>${dom.length?`<p><strong>Fora do treino diário</strong> (já dominados e sem nível desafio: 90% ou mais nas últimas 12 respostas; continuam no simulado e na prática): ${dom.map(s=>SKILLS.maia[s].nome).join(', ')}.${ptTodo?' Como todo o Português está dominado, o treino traz só 2 questões de interpretação para manter, e o resto é Matemática.':''}</p>`:''}`; }
   const ds=Object.keys(DESAFIO).filter(emDesafio);
   return `<p><strong>Nível desafio:</strong> assunto com 90% ou mais nas últimas 12 respostas ganha questões mais difíceis, no estilo das provas de bolsa (7 de cada 10 questões do assunto, também no simulado).${ds.length?` Em desafio agora: ${ds.map(s=>SKILLS.jaquinho[s].nome).join(', ')}.`:' Nenhum assunto em desafio ainda.'}</p>`;
 }
@@ -1688,18 +1699,18 @@ function montarTreino(k,tipo='treino'){
   /* v18 — Maya: assuntos dominados (90% ou mais nas últimas 12) saem do treino diário (continuam no simulado e na prática).
      Se todo o Português estiver dominado, ficam 2 de interpretação (manutenção) e o resto vira Matemática. */
   if(k==='maia' && tipo==='treino'){
-    const dom=dominadosMaya(); mats=mats.filter(s=>!dom.includes(s)); if(!mats.length) mats=skills.filter(s=>/^tabuada/.test(s));
+    const dom=dominadosMaya(); mats=mats.filter(s=>!dom.includes(s) && !(tabuadaConcluida() && /^tabuada/.test(s))); if(!mats.length) mats=skills.filter(s=>/^tabuada/.test(s));
     const ptsLivres=pts.filter(s=>!dom.includes(s));
     if(ptsLivres.length) pts=ptsLivres; else { pts=['interpretacao']; const ex=Math.max(0,fPt-2); fPt-=ex; fMat+=ex; }
   }
   const escolhidas=[];
   for(const t of [...Array(fMat).fill('mat'),...Array(fPt).fill('pt')]){ let pool=(t==='mat'?mats:pts).filter(s=>(cont[s]||0)<lim); if(!pool.length) pool=t==='mat'?mats:pts; const sk=sortear(pool); cont[sk]=(cont[sk]||0)+1; escolhidas.push(sk); }
   /* v18 — Maya: pelo menos 3 questões de tabuada (6 a 9) por treino, priorizando a tabuada mais fraca. */
-  if(k==='maia' && tipo==='treino'){ const tabs=['tabuada6','tabuada7','tabuada8','tabuada9'].sort((a,b)=>peso(b)-peso(a)); let nt=escolhidas.filter(s=>/^tabuada/.test(s)).length, t=0;
+  if(k==='maia' && tipo==='treino' && !tabuadaConcluida()){ const tabs=['tabuada6','tabuada7','tabuada8','tabuada9'].sort((a,b)=>peso(b)-peso(a)); let nt=escolhidas.filter(s=>/^tabuada/.test(s)).length, t=0;
     for(let i=0;i<escolhidas.length && nt<3;i++){ if(SKILLS[k][escolhidas[i]].mat && !/^tabuada/.test(escolhidas[i])){ escolhidas[i]=tabs[t++%tabs.length]; nt++; } } }
   /* v20 — Maya: as 2 tabuadas da missão da semana entram em todo treino. */
   if(k==='maia' && tipo==='treino'){ const ms=missaoSemana().map(x=>x.t);
-    for(const mt of ms){ if(escolhidas.includes(mt)) continue; let j=escolhidas.findIndex(s=>/^tabuada/.test(s) && !ms.includes(s)); if(j<0) j=escolhidas.findIndex(s=>SKILLS[k][s].mat && !/^tabuada/.test(s)); if(j>=0) escolhidas[j]=mt; } }
+    for(const mt of ms){ if(escolhidas.includes(mt)) continue; let j=escolhidas.findIndex(s=>/^tabuada/.test(s) && !ms.includes(s)); if(j<0) j=escolhidas.findIndex(s=>SKILLS[k][s].mat && !ms.includes(s) && !/^tabuada/.test(s)); if(j>=0) escolhidas[j]=mt; } }
   /* Maya com Português acima de 90%: pelo menos 2 das 5 de Português são de interpretação (textos maiores, como na prova). */
   if(k==='maia' && tipo==='treino' && (acerto(k,false)??0)>=90){ let ni=escolhidas.filter(s=>s==='interpretacao').length; for(let i=0;i<escolhidas.length && ni<2;i++){ if(!SKILLS[k][escolhidas[i]].mat && escolhidas[i]!=='interpretacao'){ escolhidas[i]='interpretacao'; ni++; } } }
   for(const sk of escolhidas){
@@ -1784,7 +1795,7 @@ function telaInicio(){
     <div class="hero">
       <div style="display:flex;flex-direction:column;gap:10px">
         <h2>${feitoHoje?'Treino de hoje feito! Quer mais um?':`${K.ola} Bora para a missão de hoje?`}</h2>
-        <p class="muted">${kid==='maia'?(Object.keys(SKILLS.maia).filter(x=>!SKILLS.maia[x].mat).every(x=>dominadosMaya().includes(x))?'10 questões: 8 de Matemática (pelo menos 3 de tabuada) e 2 de interpretação de texto.':'10 questões: 5 de Matemática (pelo menos 3 de tabuada) e 5 de Português.'):'10 questões: 5 de Matemática e 5 de Português.'} Leva uns 15 minutos. Errou uma? Vem logo uma questão gêmea, parecida, para fixar.${kid==='jaquinho'&&emEtapas()?' Soma de frações vem em 3 etapas (MMC, converter, somar) até ficar verde.':''}${rev?` Hoje voltam ${Math.min(rev,3)} ${Math.min(rev,3)===1?'questão':'questões'} de reforço, das que você errou antes.`:''}</p>
+        <p class="muted">${kid==='maia'?(Object.keys(SKILLS.maia).filter(x=>!SKILLS.maia[x].mat).every(x=>dominadosMaya().includes(x))?'10 questões: 8 de Matemática'+(tabuadaConcluida()?'':' (pelo menos 3 de tabuada)')+' e 2 de interpretação de texto.':'10 questões: 5 de Matemática'+(tabuadaConcluida()?'':' (pelo menos 3 de tabuada)')+' e 5 de Português.'):'10 questões: 5 de Matemática e 5 de Português.'} Leva uns 15 minutos. Errou uma? Vem logo uma questão gêmea, parecida, para fixar.${kid==='jaquinho'&&emEtapas()?' Soma de frações vem em 3 etapas (MMC, converter, somar) até ficar verde.':''}${rev?` Hoje voltam ${Math.min(rev,3)} ${Math.min(rev,3)===1?'questão':'questões'} de reforço, das que você errou antes.`:''}</p>
         <div class="stats"><span class="pill">${estrela(true,16)} ${seq} ${seq===1?'dia seguido':'dias seguidos'}</span><span class="pill">Foco: ${f.join(' e ')}</span>${rev?`<span class="pill">Reforço: ${rev}</span>`:''}</div>
       </div>
       <button class="btn" id="start">Começar treino</button>
@@ -1947,7 +1958,7 @@ function telaPainel(){
       <div class="row"><span class="pill">${nS} ${nS===1?'treino':'treinos'}</span><span class="pill">${sequencia(k)} ${sequencia(k)===1?'dia seguido':'dias seguidos'}</span><span class="pill">Mat ${acerto(k,true)??'—'}%</span><span class="pill">Port ${acerto(k,false)??'—'}%</span>${ult?`<span class="pill">Último: ${ult.date.slice(8)}/${ult.date.slice(5,7)}</span>`:''}</div>
       ${(()=>{ const rv=devidos(k).length, sims=sessions.filter(x=>x.kid===k&&x.tipo==='simulado').sort((a,b)=>b.ts-a.ts).slice(0,5); return `<p>Reforço pendente: <strong>${rv}</strong> ${rv===1?'questão':'questões'} que ${K.nome} errou e que voltam nos próximos treinos.</p>${sims.length?`<p>Simulados: ${sims.map(x=>`${x.date.slice(8)}/${x.date.slice(5,7)} → <strong>${x.score}/${x.items.length}</strong> (${Math.round(100*x.score/x.items.length)}%)`).join(' · ')}</p>`:'<p class="muted">Nenhum simulado completo ainda.</p>'}`; })()}
       ${textoRegrasTreino(k)}
-      ${k==='maia'?`<p><strong>Missão da semana:</strong> ${missaoSemana().map(m=>`tabuada do ${m.t.replace('tabuada','')} (${m.n} na semana)`).join(' e ')}. São as 2 menos treinadas nos últimos 7 dias e entram em todo treino.</p>`:textoPalavras(k)}
+      ${k==='maia'?`<p><strong>Missão da semana:</strong> ${missaoSemana().map(m=>`${tabuadaConcluida()?SKILLS.maia[m.t].nome:'tabuada do '+m.t.replace('tabuada','')} (${m.n} na semana)`).join(' e ')}. ${tabuadaConcluida()?'São os 2 assuntos de Matemática com acerto mais baixo':'São as 2 tabuadas menos treinadas nos últimos 7 dias'} e entram em todo treino.</p>`:textoPalavras(k)}
       ${k==='maia'?`<h3>Tabuada do 6 ao 9</h3>${gradeTabuada()}`:''}
       ${k==='maia'?`<p>Troco em degraus: Maya está no <strong>degrau ${degrauTroco()} de 3</strong> (1 = reais inteiros · 2 = ,00 e ,50 · 3 = centavos quebrados). Sobe com 4 acertos seguidos.</p><p>Divisão em degraus: Maya está no <strong>degrau ${degrauDe('divisao')} de 4</strong> (1 = ÷2 a ÷5 · 2 = ÷6 a ÷9 · 3 = com resto · 4 = resultado com 2 algarismos). Sobe com 4 acertos seguidos; desce com 3 erros seguidos.</p>`:''}
       ${k==='jaquinho'?(()=>{ const it=itemsDe(k).filter(i=>i.e), nm=['asas (cruz)','corpo (baixo)','somar']; return `<p>Soma de frações ${emEtapas()?'<strong>em 3 etapas</strong> (até ficar verde)':'já dominada: voltou ao formato normal'}.${it.length?' Acerto por etapa: '+[1,2,3].map(e=>{ const l=it.filter(i=>i.e===e); return `${nm[e-1]} ${l.length?Math.round(100*l.filter(i=>i.ok).length/l.length)+'% ('+l.length+')':'—'}`; }).join(' · ')+'.':''}</p>`; })():''}
