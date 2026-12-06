@@ -1211,6 +1211,58 @@ const PTX3 = { jaquinho: {
       ["\"O problema não é a ferramenta, e sim o uso sem objetivo\" quer dizer que…", ["o que importa é como o celular é usado", "o celular é sempre ruim", "o celular é sempre bom", "ferramentas devem ser proibidas"], "O autor defende que o problema está no uso, não no aparelho.", "j10"]
     ]
 } };
+/* ================= v22 — Raciocínio lógico (os dois) =================
+   O Desafio Etapa cobra "raciocínio matemático e verbal". Sequências, ordem/lógica, calendário, contagem e problemas de idade. */
+const DIAS_SEM=['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
+SKILLS.maia.raciocinio={nome:'Raciocínio lógico',mat:true};
+SKILLS.jaquinho.raciocinio={nome:'Raciocínio lógico',mat:true};
+const _raciocinioSeq=(dif)=>{
+  if(dif===1 || Math.random()<.5){ const a=rnd(2,20), d=rnd(2,dif===1?6:12); const t=[0,1,2,3].map(i=>a+i*d), r=a+4*d;
+    return { q:`Qual é o próximo número da sequência: ${t.join(', ')}, ___?`, ...mc(r,[r+1,r-1,r+d,r-d]), ex:`A sequência aumenta de ${d} em ${d}: ${t[3]} + ${d} = ${r}.` }; }
+  if(Math.random()<.5){ const a=rnd(1,5); const t=[0,1,2,3].map(i=>a*2**i), r=a*16;
+    return { q:`Qual é o próximo número da sequência: ${t.join(', ')}, ___?`, ...mc(r,[t[3]+t[3]/2,r+2,r-2,t[3]+a]), ex:`Cada número é o dobro do anterior: ${t[3]} × 2 = ${r}.` }; }
+  const a=rnd(1,10); const t=[a]; for(let i=1;i<5;i++) t.push(t[i-1]+i); const r=t[4]+5;
+  return { q:`Qual é o próximo número da sequência: ${t.join(', ')}, ___?`, ...mc(r,[t[4]+4,t[4]+6,r+1,t[4]+t[1]]), ex:`Os saltos aumentam de 1 em 1: +1, +2, +3, +4… O próximo salto é +5: ${t[4]} + 5 = ${r}.` };
+};
+const _raciocinioDia=(dif)=>{
+  const h=rnd(0,6), n=dif===1?rnd(2,13):rnd(20,150), r=DIAS_SEM[(h+n)%7];
+  const erradas=[1,2,3,4,5,6].map(k=>DIAS_SEM[(h+n+k)%7]).filter(x=>x!==r);
+  return { q:`Hoje é ${DIAS_SEM[h]}. Que dia da semana será daqui a ${n} dias?`, ...mc(r,shuffle(erradas).slice(0,3),()=>'-'),
+    ex: n>=7 ? `A cada 7 dias o dia da semana se repete. ${n} = 7 × ${Math.floor(n/7)} + ${n%7}: depois de ${7*Math.floor(n/7)} dias é ${DIAS_SEM[h]} de novo; ${n%7===0?'como sobra 0, continua '+r:'mais '+(n%7)+' '+(n%7===1?'dia':'dias')+' → '+r}.` : `Conte nos dedos a partir de ${DIAS_SEM[h]}: daqui a ${n} dias é ${r}.` };
+};
+GEN.maia.raciocinio=function(L){
+  const t=pick(['seq','seq','dia','fila']);
+  if(t==='seq') return _raciocinioSeq(L>=5?2:1);
+  if(t==='dia') return _raciocinioDia(L>=5?2:1);
+  const P=shuffle(['a Maya','a mamãe','o James','o papai']).slice(0,3), [x,y,z]=P;
+  const cap=w=>w[0].toUpperCase()+w.slice(1);
+  return { q:`Na fila do sorvete, ${x} está na frente de ${y}, e ${z} está atrás de ${y}. Quem está no meio da fila?`, ...mc(cap(y),[cap(x),cap(z),'Não dá para saber'],()=>'-'),
+    ex:`Ordem da fila: primeiro ${x}, depois ${y}, depois ${z}. Quem fica no meio é ${y}.` };
+};
+GEN.jaquinho.raciocinio=function(){
+  const t=pick(['seq','dia','aperto','combina','idade']);
+  if(t==='seq') return _raciocinioSeq(2);
+  if(t==='dia') return _raciocinioDia(2);
+  if(t==='aperto'){ const n=rnd(4,10), r=n*(n-1)/2; return { q:`Numa reunião, ${n} pessoas se cumprimentam: cada uma aperta a mão de cada outra uma única vez. Quantos apertos de mão acontecem?`, ...mc(r,[n*(n-1),n*n,r+n,n*(n-1)/2-1]), ex:`Cada uma das ${n} aperta a mão de ${n-1} outras: ${n} × ${n-1} = ${n*(n-1)}. Cada aperto foi contado duas vezes (A com B = B com A): ${n*(n-1)} ÷ 2 = ${r}.` }; }
+  if(t==='combina'){ const a=rnd(2,6), b=rnd(2,6), r=a*b; return { q:`O Jaquinho tem ${a} camisetas e ${b} bermudas diferentes. Quantas combinações diferentes de camiseta + bermuda ele consegue montar?`, ...mc(r,[a+b,r+a,r-b,2*r]), ex:`Para cada uma das ${a} camisetas dá para usar qualquer uma das ${b} bermudas: ${a} × ${b} = ${r} combinações.` }; }
+  let s2,d2; do{ s2=rnd(16,40); d2=rnd(2,10); }while((s2+d2)%2); const r=(s2+d2)/2;
+  return { q:`A soma das idades de dois irmãos é ${s2} anos, e o mais velho tem ${d2} anos a mais que o mais novo. Quantos anos tem o mais velho?`, ...mc(r,[s2-d2,r-d2,s2/2,r+1]), ex:`Tire a diferença da soma: ${s2} − ${d2} = ${s2-d2}; isso são duas vezes a idade do mais novo, que tem ${(s2-d2)/2}. O mais velho tem ${(s2-d2)/2} + ${d2} = ${r}. Confira: ${r} + ${(s2-d2)/2} = ${s2}.` };
+};
+Object.assign(LICOES.maia,{raciocinio:['Pensar como detetive','Raciocínio lógico é descobrir a regra escondida: numa sequência, veja quanto muda de um número para o outro; numa fila, desenhe a fila; num calendário, lembre que a semana se repete a cada 7 dias.','3, 7, 11, 15… muda +4 de cada vez, então o próximo é 19.','Desenhe! Um rabisco no rascunho resolve metade dos problemas de lógica.']});
+Object.assign(LICOES.jaquinho,{raciocinio:['Encontre a regra','Em sequências, olhe as diferenças entre os números (e as diferenças das diferenças). Em contagem, pense "para cada… quantos?". Em calendário, use o resto da divisão por 7.','1, 2, 4, 7, 11… os saltos são +1, +2, +3, +4, então o próximo é 11 + 5 = 16.','Quando der para contar duas vezes a mesma coisa (como apertos de mão), divida por 2.']});
+Object.assign(DET.maia,{raciocinio:{p:['Leia tudo e sublinhe as pistas.','Sequência: escreva embaixo quanto muda de um número para o outro.','Fila ou ordem: desenhe bonequinhos e coloque cada pista.','Calendário: conte nos dedos ou lembre que a cada 7 dias o dia se repete.'],e:[['2, 5, 8, 11, ___','Muda +3: 11 + 3 = 14.'],['Hoje é sexta. Que dia será daqui a 3 dias?','sábado, domingo, segunda → segunda-feira.']],x:['Olhar só os dois primeiros números da sequência.','Esquecer uma pista da fila.'],d:'Invente uma sequência com uma regra secreta e desafie o papai a descobrir.'}});
+Object.assign(DET.jaquinho,{raciocinio:{p:['Sequência: calcule as diferenças; se elas mudam, calcule a diferença das diferenças.','Contagem: "para cada A, quantos B?" → multiplique. Se a ordem não importa (A com B = B com A), divida por 2.','Calendário: dias ÷ 7; o resto diz quantos dias andar a partir de hoje.','Idades (soma e diferença): mais velho = (soma + diferença) ÷ 2.'],e:[['1, 3, 6, 10, ___','Saltos +2, +3, +4 → próximo +5: 15.'],['Hoje é quarta. E daqui a 30 dias?','30 = 7 × 4 + 2 → quarta + 2 = sexta-feira.'],['5 pessoas, apertos de mão','5 × 4 = 20; ÷ 2 = 10.']],x:['Esquecer de dividir por 2 nos apertos de mão.','Contar o dia de hoje no calendário.'],d:'Quantos jogos tem um campeonato em que 8 times jogam uma vez contra cada um dos outros?'}});
+Object.assign(DET2.maia,{raciocinio:{j:'Pense como detetive: cada pista elimina uma possibilidade. Anote no rascunho o que já sabe e o que falta descobrir.',e:[['10, 20, 30, ___','Muda +10: 40.'],['Ana está antes de Bia; Bia antes de Caio. Quem é o último?','Ana, Bia, Caio → Caio.']],r:'raciocínio lógico sequências'}});
+Object.assign(DET2.jaquinho,{raciocinio:{j:'Monte uma tabelinha: em sequências, escreva as diferenças embaixo; em contagens, faça uma lista pequena (com 3 pessoas) e descubra o padrão antes de ir para o número grande.',e:[['3 pessoas, apertos de mão','AB, AC, BC = 3 = 3 × 2 ÷ 2.'],['2, 6, 18, 54, ___','× 3 → 162.']],r:'raciocínio lógico sequências contagem'}});
+
+/* v22 — Teste de memória (os dois): assunto dominado (90%+ nas últimas 12) que ficou 14 dias ou mais sem aparecer volta com 1 questão
+   no treino do dia (a mais antiga primeiro). Se errar, o domínio cai e o assunto volta a ser treinado normalmente. */
+const RET_DIAS=14;
+function retencaoPendente(k){
+  const ult={}; itemsDe(k).forEach(i=>{ ult[i.skill]=i.date; });
+  const lim=(()=>{ const d=new Date(); d.setDate(d.getDate()-RET_DIAS); return ymd(d); })();
+  return Object.keys(SKILLS[k]).filter(sk=>ult[sk] && ult[sk]<=lim && ehDominado(k,sk)).sort((a,b)=>ult[a]<ult[b]?-1:1);
+}
 function bancoPT(k){
   if(BANCO_PT[k]) return BANCO_PT[k];
   const lista=PT[k].map(([s,q,ops,ex,tx],i)=>({skill:s,qid:k+'-pt-'+i,q,ops,ex,tx}));
@@ -1278,7 +1330,7 @@ const limPressa=q=>q.texto?7:4;   // segundos mínimos antes de responder sem co
 /* ================= salvar também o que foi respondido no meio ================= */
 function respondidas(r){ return r ? r.qs.map((q,i)=>({q,i})).filter(o=>r.resp[o.i]!=null) : []; }
 function sessaoDoRun(parcial){
-  const ts=Date.now(), its=respondidas(run).map(({q,i})=>{ const o={skill:q.skill,qid:q.qid,ok:run.resp[i]===q.a}; if(run.tq[i]!=null) o.t=run.tq[i]; if(run.rap[i]) o.r=1; if(q.nv) o.nv=q.nv; if(q.gemea) o.g=1; if(q.etapa) o.e=q.etapa; if(q.revisao) o.rv=1; if(q.fato) o.f=q.fato; if(q.palavra) o.pd=1; if(q.desafio) o.d=1; return o; });
+  const ts=Date.now(), its=respondidas(run).map(({q,i})=>{ const o={skill:q.skill,qid:q.qid,ok:run.resp[i]===q.a}; if(run.tq[i]!=null) o.t=run.tq[i]; if(run.rap[i]) o.r=1; if(q.nv) o.nv=q.nv; if(q.gemea) o.g=1; if(q.etapa) o.e=q.etapa; if(q.revisao) o.rv=1; if(q.fato) o.f=q.fato; if(q.palavra) o.pd=1; if(q.retencao) o.rt=1; if(q.desafio) o.d=1; return o; });
   const s={id:run.id, kid:run.kid, tipo:run.tipo, date:today(), ts, serie:serieDe(run.kid), dur:Math.round((ts-run.t0)/1000), items:its, score:its.filter(i=>i.ok).length};
   if(parcial) s.parcial=true;
   return s;
@@ -1618,7 +1670,7 @@ function gradeTabuada(){
 function missaoSemana(){
   const ini=(()=>{ const d=new Date(); d.setDate(d.getDate()-6); return ymd(d); })();
   if(tabuadaConcluida()){ const m=maestria('maia'), it2=itemsDe('maia').filter(i=>i.date>=ini);
-    return Object.keys(SKILLS.maia).filter(s=>SKILLS.maia[s].mat && !/^tabuada/.test(s) && s!=='perimetro').map(t=>{ const l=it2.filter(i=>i.skill===t), v=m[t]; return {t, n:l.length, ok:l.filter(i=>i.ok).length, pct:l.length?l.filter(i=>i.ok).length/l.length:0, dom:v.wn?v.c/v.wn:0}; }).sort((a,b)=>a.dom-b.dom).slice(0,2); }
+    return Object.keys(SKILLS.maia).filter(s=>SKILLS.maia[s].mat && !/^tabuada/.test(s) && s!=='perimetro' && m[s] && m[s].n>=6).map(t=>{ const l=it2.filter(i=>i.skill===t), v=m[t]; return {t, n:l.length, ok:l.filter(i=>i.ok).length, pct:l.length?l.filter(i=>i.ok).length/l.length:0, dom:v.wn?v.c/v.wn:0}; }).sort((a,b)=>a.dom-b.dom).slice(0,2); }
   const it=itemsDe('maia').filter(i=>/^tabuada/.test(i.skill) && i.date>=ini);
   const st=TABS_MAYA.map(t=>{ const l=it.filter(i=>i.skill===t); return {t, n:l.length, ok:l.filter(i=>i.ok).length, pct:l.length?l.filter(i=>i.ok).length/l.length:0}; });
   return st.sort((a,b)=>(a.n-b.n)||(a.pct-b.pct)).slice(0,2);
@@ -1627,7 +1679,7 @@ function cardMissao(k){
   if(k!=='maia') return '';
   const tc=tabuadaConcluida(), ms=missaoSemana().sort((a,b)=>a.t<b.t?-1:1), nome=t=>tc?SKILLS.maia[t].nome:'tabuada do '+t.replace('tabuada','');
   return `<section class="card" style="border:2px solid var(--maia)">${tc?'<p style="margin:0"><strong>Tabuada do 6 ao 9 concluída! Próximo nível liberado.</strong></p>':''}<h3>Missão da semana: ${nome(ms[0].t)} e ${nome(ms[1].t)}</h3>
-    <p class="muted" style="margin:0">${tc?'São os dois assuntos de Matemática em que você ainda erra mais (acerto mais baixo nas últimas 12 respostas). Eles aparecem em todo treino do dia, e você também pode praticar direto aqui.':'São as duas tabuadas que você menos treinou nos últimos 7 dias. Elas aparecem em todo treino do dia, e você também pode praticar direto aqui. A missão muda sozinha quando você treinar as outras.'}</p>
+    <p class="muted" style="margin:0">${tc?'São os dois assuntos de Matemática em que você ainda erra mais (acerto mais baixo nas últimas 12 respostas; assunto novo só entra depois de 6 respostas). Eles aparecem em todo treino do dia, e você também pode praticar direto aqui.':'São as duas tabuadas que você menos treinou nos últimos 7 dias. Elas aparecem em todo treino do dia, e você também pode praticar direto aqui. A missão muda sozinha quando você treinar as outras.'}</p>
     <div class="row">${ms.map(m=>`<span class="pill">${nome(m.t)}: ${m.n} ${m.n===1?'questão':'questões'} na semana${m.n?`, ${Math.round(100*m.pct)}% de acerto`:''}</span>`).join('')}</div>
     <div class="row">${ms.map(m=>`<button class="btn" data-missao="${m.t}">Praticar ${nome(m.t)} (10)</button>`).join('')}</div></section>`;
 }
@@ -1662,7 +1714,9 @@ document.addEventListener('click',e=>{
   else { const l=palavrasDificeis(kid).sort((a,b)=>a.ult<b.ult?-1:1).slice(0,10); iniciarRun(shuffle(l.map(x=>questaoPT(kid,x.o,{palavra:true}))),'pratica'); }
   view='treino'; render(); window.scrollTo({top:0});
 });
-function textoRegrasTreino(k){
+function textoRegrasTreino(k){ return textoRegrasTreinoBase(k)+textoRetencao(k); }
+function textoRetencao(k){ const r=retencaoPendente(k); return `<p><strong>Teste de memória:</strong> assunto dominado que ficou ${RET_DIAS} dias ou mais sem aparecer volta com 1 questão no treino do dia; se errar, volta a ser treinado.${r.length?` Esperando teste: ${r.map(s=>SKILLS[k][s].nome).join(', ')}.`:''}</p>`; }
+function textoRegrasTreinoBase(k){
   if(k==='maia'){ const dom=dominadosMaya(), ptTodo=Object.keys(SKILLS.maia).filter(s=>!SKILLS.maia[s].mat).every(s=>dom.includes(s));
     const dsM=DESAFIO_MAYA.filter(emDesafioMaya);
     return `${tabuadaConcluida()?'<p><strong>Tabuada do 6 ao 9 concluída</strong> (90% ou mais nas últimas 12 de cada): ela sai do treino diário e continua na prática.</p>':'<p><strong>Foco na tabuada do 6 ao 9:</strong> pelo menos 3 questões de tabuada em cada treino.</p>'}<p><strong>Nível desafio:</strong> assunto de Matemática com 90% ou mais nas últimas 12 respostas volta ao treino com questões do nível 5º ano (números maiores e mais passos) em 7 de cada 10, também no simulado.${dsM.length?` Em desafio agora: ${dsM.map(s=>SKILLS.maia[s].nome).join(', ')}.`:' Nenhum assunto em desafio ainda.'}</p>${dom.length?`<p><strong>Fora do treino diário</strong> (já dominados e sem nível desafio: 90% ou mais nas últimas 12 respostas; continuam no simulado e na prática): ${dom.map(s=>SKILLS.maia[s].nome).join(', ')}.${ptTodo?' Como todo o Português está dominado, o treino traz só 2 questões de interpretação para manter, e o resto é Matemática.':''}</p>`:''}`; }
@@ -1685,6 +1739,10 @@ function montarTreino(k,tipo='treino'){
     }
     for(const x of palavrasDificeis(k).filter(x=>x.ult!==today() && !revK.has(x.qid)).sort((a,b)=>a.ult<b.ult?-1:1).slice(0,2)){
       if(fPt<=0) break; qs.push(questaoPT(k,x.o,{palavra:true})); usados.add(x.qid); revK.add(x.qid); fPt--; cont[x.skill]=(cont[x.skill]||0)+1;
+    }
+    for(const sk of retencaoPendente(k).slice(0,1)){
+      if(SKILLS[k][sk].mat){ if(fMat>0){ qs.push(questaoMat(k,sk,{retencao:true})); fMat--; cont[sk]=(cont[sk]||0)+1; } }
+      else if(fPt>0){ const o=escolherPT(k,B.lista.filter(o=>o.skill===sk && !usados.has(o.qid)),uv); if(o){ qs.push(questaoPT(k,o,{retencao:true})); usados.add(o.qid); fPt--; cont[sk]=(cont[sk]||0)+1; } }
     }
     for(const d of devidos(k).filter(d=>!revK.has(d.mat?'sk:'+d.skill:d.qid)).slice(0,revK.size?2:3)){
       if(d.mat && fMat>0){ qs.push(questaoMat(k,d.skill,{reforco:true})); fMat--; cont[d.skill]=(cont[d.skill]||0)+1; }
@@ -1834,7 +1892,7 @@ function telaQuestao(){
   let fb=''; if(resp!=null && !sim){ const ok=resp===q.a; fb=`<div class="feedback ${ok?'ok':'no'}" role="status"><b>${esc(ok?pick(K.vivas):pick(K.forca))}</b><span>${esc(q.ex)}</span>${q.temGemea?'<span><strong>Agora vem uma gêmea:</strong> uma questão parecida, para fixar o jeito certo.</span>':''}</div>`; }
   const titulo = sim ? 'Simulado' : run.tipo==='refazer' ? 'Refazendo' : run.tipo==='pratica' ? 'Praticando' : '';
   return `<section class="card">
-    <div class="qhead"><span class="row" style="gap:6px">${q.revisao?'<span class="tag ref">Revisão do simulado</span>':''}${q.palavra?'<span class="tag ref">Palavra difícil</span>':''}${q.desafio?'<span class="tag ref">Desafio</span>':''}${q.reforco?'<span class="tag ref">Reforço</span>':''}${q.gemea?'<span class="tag ref">Gêmea</span>':''}${q.etapa?`<span class="tag ref">Etapa ${q.etapa} de 3</span>`:''}${titulo?`<span class="tag ref">${titulo}</span>`:''}<span class="tag">${SKILLS[kid][q.skill].mat?'Matemática':'Português'} · ${SKILLS[kid][q.skill].nome}${q.nv?` · degrau ${q.nv} de ${DEGRAUS[q.skill]||3}`:''}</span></span><span>${sim?`<span id="timer">${mmss(Math.round((Date.now()-run.t0)/1000))}</span> · `:''}${run.i+1} de ${run.qs.length}</span></div>
+    <div class="qhead"><span class="row" style="gap:6px">${q.revisao?'<span class="tag ref">Revisão do simulado</span>':''}${q.palavra?'<span class="tag ref">Palavra difícil</span>':''}${q.retencao?'<span class="tag ref">Teste de memória</span>':''}${q.desafio?'<span class="tag ref">Desafio</span>':''}${q.reforco?'<span class="tag ref">Reforço</span>':''}${q.gemea?'<span class="tag ref">Gêmea</span>':''}${q.etapa?`<span class="tag ref">Etapa ${q.etapa} de 3</span>`:''}${titulo?`<span class="tag ref">${titulo}</span>`:''}<span class="tag">${SKILLS[kid][q.skill].mat?'Matemática':'Português'} · ${SKILLS[kid][q.skill].nome}${q.nv?` · degrau ${q.nv} de ${DEGRAUS[q.skill]||3}`:''}</span></span><span>${sim?`<span id="timer">${mmss(Math.round((Date.now()-run.t0)/1000))}</span> · `:''}${run.i+1} de ${run.qs.length}</span></div>
     <div class="progress" aria-hidden="true"><i style="width:${(run.i+(resp!=null?1:0))/run.qs.length*100}%"></i></div>
     ${q.texto?`<div class="texto">${esc(q.texto)}</div>`:''}
     <p class="qtext">${esc(q.q)}</p>
