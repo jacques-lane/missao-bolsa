@@ -456,7 +456,7 @@ const DESAFIO = {
       return { q:`Um estojo de violino custava R$ ${N(P)}. O preço subiu ${a}% e, depois, entrou numa promoção com ${b}% de desconto sobre o novo preço. Quanto ficou?`, ...mc(reais(c),[reais(P*(100+a-b)),reais(P*100),reais(P*(100+a)),reais(Math.round(c*1.1))]),
         ex:`Aumento: ${N(P)} + ${a}% = ${reais(P*(100+a))}. Desconto de ${b}% sobre esse novo preço: ${reais(c)}. Não dá para só fazer ${a}% − ${b}%: o desconto é sobre o preço já aumentado.` }; }
     const [T,X]=pick([[20,5],[25,5],[40,10],[50,15],[80,20],[200,50],[40,6],[25,10],[50,35],[80,60],[20,13],[200,30]]); const r=X/T*100;
-    return { q:`Numa prova com ${T} questões, o Jaquinho acertou ${X}. Que porcentagem da prova ele acertou?`, ...mc(r+'%',[X+'%',(100-r)+'%',(r/2)+'%',(T-X)+'%']),
+    return { q:`Numa prova com ${T} questões, o Jaquinho acertou ${X}. Que porcentagem da prova ele acertou?`, ...mc(r+'%',[X+'%',(100-r)+'%',String(r/2).replace('.',',')+'%',(T-X)+'%']),
       ex:`Porcentagem = parte ÷ total × 100 = ${X} ÷ ${T} × 100 = ${r}%.` };
   },
   area(){
@@ -1235,8 +1235,8 @@ GEN.maia.raciocinio=function(L){
   if(t==='seq') return _raciocinioSeq(L>=5?2:1);
   if(t==='dia') return _raciocinioDia(L>=5?2:1);
   const P=shuffle(['a Maya','a mamãe','o James','o papai']).slice(0,3), [x,y,z]=P;
-  const cap=w=>w[0].toUpperCase()+w.slice(1);
-  return { q:`Na fila do sorvete, ${x} está na frente de ${y}, e ${z} está atrás de ${y}. Quem está no meio da fila?`, ...mc(cap(y),[cap(x),cap(z),'Não dá para saber'],()=>'-'),
+  const cap=w=>w[0].toUpperCase()+w.slice(1), de=w=>w.replace(/^o /,'do ').replace(/^a /,'da ');   // "na frente do James", "atrás da mamãe"
+  return { q:`Na fila do sorvete, ${x} está na frente ${de(y)}, e ${z} está atrás ${de(y)}. Quem está no meio da fila?`, ...mc(cap(y),[cap(x),cap(z),'Não dá para saber'],()=>'-'),
     ex:`Ordem da fila: primeiro ${x}, depois ${y}, depois ${z}. Quem fica no meio é ${y}.` };
 };
 GEN.jaquinho.raciocinio=function(){
