@@ -1603,10 +1603,11 @@ const maisDias=(d,n)=>{ const x=new Date(d+'T12:00:00'); x.setDate(x.getDate()+n
 function revisaoSimulado(k){
   const s=sessions.filter(x=>x.kid===k&&x.tipo==='simulado').sort((a,b)=>b.ts-a.ts)[0];
   if(!s || diasEntre(s.date,today())>=REV_DIAS) return null;
-  const chave=i=>SKILLS[k][i.skill]?.mat?'sk:'+i.skill:i.qid;
-  const erros={}; for(const i of s.items) if(!i.ok && SKILLS[k][i.skill]) erros[chave(i)]={skill:i.skill,qid:i.qid,mat:!!SKILLS[k][i.skill].mat};
+  const B=bancoPT(k), chave=i=>(SKILLS[k][i.skill]?.mat || !B.map[i.qid])?'sk:'+i.skill:i.qid;   // questão do papel que não está no banco: revisa pelo assunto
+  // entra na revisão o que errou E o que acertou com dúvida (dv: marcado pelo papai/mamãe no simulado em papel)
+  const erros={}; for(const i of s.items) if((!i.ok || i.dv) && SKILLS[k][i.skill]) erros[chave(i)]={skill:i.skill,qid:i.qid,mat:!!SKILLS[k][i.skill].mat};
   const feitos={};
-  for(const x of sessions.filter(x=>x.kid===k&&x.ts>s.ts)) for(const i of x.items) if(i.rv && erros[chave(i)]){ const f=feitos[chave(i)]||(feitos[chave(i)]={ok:false,hoje:false}); if(i.ok) f.ok=true; if(x.date===today()) f.hoje=true; }
+  for(const x of sessions.filter(x=>x.kid===k&&x.ts>s.ts)) for(const i of x.items){ const c=erros[chave(i)]?chave(i):(erros['sk:'+i.skill]?'sk:'+i.skill:null); if(i.rv && c){ const f=feitos[c]||(feitos[c]={ok:false,hoje:false}); if(i.ok) f.ok=true; if(x.date===today()) f.hoje=true; } }
   const lista=Object.entries(erros).map(([c,e])=>({...e,chave:c,resolvido:!!feitos[c]?.ok,hojeVisto:!!feitos[c]?.hoje}));
   return {sim:s, lista, pend:lista.filter(e=>!e.resolvido), ate:maisDias(s.date,REV_DIAS-1)};
 }
@@ -1617,15 +1618,15 @@ function licaoAntes(k,sk){
 function questaoRevisao(k,e,B){
   const extra={revisao:true, antes:licaoAntes(k,e.skill)};
   if(e.mat) return questaoMat(k,e.skill,extra);
-  const o=B.map[e.qid]; return o ? questaoPT(k,o,extra) : null;
+  const o=B.map[e.qid] || shuffle(B.lista.filter(x=>x.skill===e.skill&&!x.tx))[0]; return o ? questaoPT(k,o,extra) : null;
 }
 function textoRevisao(k){
   const R=revisaoSimulado(k); if(!R || !R.lista.length) return '';
   const cont={}; R.lista.forEach(e=>{ const n=SKILLS[k][e.skill].nome; cont[n]=cont[n]||{t:0,ok:0}; cont[n].t++; if(e.resolvido) cont[n].ok++; });
   const pills=Object.entries(cont).map(([n,c])=>`<span class="pill">${c.ok===c.t?'✓ ':''}${esc(n)}${c.t>1?` (${c.ok}/${c.t})`:''}</span>`).join('');
   const msg = R.pend.length
-    ? `Faltam <strong>${R.pend.length}</strong> de ${R.lista.length}. Até ${ddmm(R.ate)}, elas voltam nos treinos (até 3 por treino) e nas práticas do assunto, com uma explicação antes da questão. Acertou depois da explicação, sai da lista.`
-    : `Revisão completa: tudo o que foi errado no simulado já foi revisto e acertado.`;
+    ? `Faltam <strong>${R.pend.length}</strong> de ${R.lista.length} (questões erradas e as que acertou com dúvida). Até ${ddmm(R.ate)}, elas voltam nos treinos (até 3 por treino) e nas práticas do assunto, com uma explicação antes da questão. Acertou depois da explicação, sai da lista.`
+    : `Revisão completa: tudo o que foi errado (ou acertado com dúvida) no simulado já foi revisto e acertado.`;
   return `<p><strong>Revisão do simulado de ${ddmm(R.sim.date)}:</strong> ${msg}</p><div class="row">${pills}</div>`;
 }
 function cardRevisao(k){ const t=textoRevisao(k); return t?`<section class="card"><h3>Revisão do simulado</h3>${t.replace(/^<p><strong>Revisão do simulado de ([^:]+):<\/strong>/,'<p>Do simulado de $1:')}</section>`:''; }
