@@ -315,7 +315,7 @@ const GEN = {
       const opts=[[2,'a metade'],[3,'a terça parte'],[4,'a quarta parte'],[5,'a quinta parte']];
       const [den,nome]=pick(L>=5?opts:opts.slice(0,3)); const tot=den*rnd(2,10), r=tot/den;
       if(L>=5 && Math.random()<.5){ const num=rnd(2,den-1||2); if(num<den){ const rr=r*num; return { q:`Quanto é ${num}/${den} de ${tot}?`, ...mc(rr,[r,rr+r,tot-rr,tot/num]), ex:`Primeiro divide por ${den}: ${tot} ÷ ${den} = ${r}. Depois multiplica por ${num}: ${r} × ${num} = ${rr}.` }; } }
-      return { q:pick([`Quanto é ${nome} de ${tot}?`,`A Maya e o papai apostaram quem come mais. Numa travessa com ${tot} pães de queijo, a Maya comeu ${nome}. Quantos ela comeu?`]), ...mc(r,[tot/(den===2?4:2),tot-den,r*2,r+1]), ex:`${nome[0].toUpperCase()+nome.slice(1)} é dividir em ${den} partes iguais: ${tot} ÷ ${den} = ${r}.` };
+      return { q:pick([`Quanto é ${nome} de ${tot}?`,`A Maya e o papai apostaram quem come mais. Numa travessa com ${tot} pães de queijo, a Maya comeu ${nome}. Quantos ela comeu?`]), ...mc(r,[tot/(den===2?4:2),tot-den,r*2,r+1].filter(Number.isInteger)), ex:`${nome[0].toUpperCase()+nome.slice(1)} é dividir em ${den} partes iguais: ${tot} ÷ ${den} = ${r}.` };
     },
     dinheiro(L,nv=3){
       let p;
@@ -464,7 +464,7 @@ const DESAFIO = {
       return { q:`Um terreno no sítio tem forma de L: é um retângulo de ${W} m por ${H} m, do qual foi tirado um canto retangular de ${w} m por ${h} m. Qual é a área do terreno?`, ...mc(r+' m²',[W*H+' m²',(W*H+w*h)+' m²',(2*(W+H))+' m²',(r-w)+' m²']),
         ex:`Área do retângulo grande: ${W} × ${H} = ${W*H} m². Tire o canto: ${w} × ${h} = ${w*h} m². ${W*H} − ${w*h} = ${r} m².` }; }
     const [L,A,t]=pick([[200,120,20],[300,200,20],[240,160,40],[200,100,25],[180,120,30],[160,80,20]]); const r=(L/t)*(A/t);
-    return { q:`O papai vai cobrir uma parede de ${L/100} m por ${(A/100).toString().replace('.',',')} m com azulejos quadrados de ${t} cm de lado. Quantos azulejos ele vai usar?`, ...mc(r,[L*A/t,(L+A)/t,r*2,L/t+A/t]),
+    return { q:`O papai vai cobrir uma parede de ${(L/100).toString().replace('.',',')} m por ${(A/100).toString().replace('.',',')} m com azulejos quadrados de ${t} cm de lado. Quantos azulejos ele vai usar?`, ...mc(r,[L*A/t,(L+A)/t,r*2,L/t+A/t]),
       ex:`Passe tudo para centímetros: ${L} cm por ${A} cm. Cabem ${L} ÷ ${t} = ${L/t} azulejos no comprimento e ${A} ÷ ${t} = ${A/t} na altura: ${L/t} × ${A/t} = ${r} azulejos.` };
   },
   divisibilidade(){
