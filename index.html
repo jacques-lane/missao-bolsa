@@ -1213,6 +1213,553 @@ const PTX3 = { jaquinho: {
 } };
 /* ================= v22 — Raciocínio lógico (os dois) =================
    O Desafio Etapa cobra "raciocínio matemático e verbal". Sequências, ordem/lógica, calendário, contagem e problemas de idade. */
+/* ================= v23: Bolsa 2028 (Jaquinho → 8º ano, Maya → 5º ano) =================
+   A prova de bolsa para ENTRAR no 8º/5º ano em 2028 é feita durante 2027 e cobra o conteúdo do 7º ano (Jaquinho)
+   e do 4º ano (Maya), além da base dos anos anteriores. Com a chave "Bolsa 2028" ligada no Painel do pai, estes
+   assuntos entram nos treinos, práticas, simulados e no "Para estudar", somados aos assuntos que já existiam. */
+const SKILLS_BASE = { maia:{...SKILLS.maia}, jaquinho:{...SKILLS.jaquinho} };
+const SKILLS_2028 = {
+  maia: {
+    decimais:{nome:'Números decimais',mat:true,ano:2028}, medidas:{nome:'Medidas (m, kg, L)',mat:true,ano:2028},
+    area:{nome:'Área',mat:true,ano:2028}, fracoes_eq:{nome:'Frações equivalentes',mat:true,ano:2028},
+    geometria:{nome:'Figuras e sólidos',mat:true,ano:2028}, mult2:{nome:'Multiplicação por 2 algarismos',mat:true,ano:2028},
+    acentuacao:{nome:'Acentuação',ano:2028}, verbos:{nome:'Verbos (tempos)',ano:2028}, substantivos:{nome:'Substantivos',ano:2028},
+    concordancia:{nome:'Concordância',ano:2028}, generos:{nome:'Tipos de texto',ano:2028}
+  },
+  jaquinho: {
+    inteiros:{nome:'Números inteiros (negativos)',mat:true,ano:2028}, equacoes:{nome:'Equação do 1º grau',mat:true,ano:2028},
+    proporcao:{nome:'Razão, proporção e regra de três',mat:true,ano:2028}, juros:{nome:'Porcentagem e juros simples',mat:true,ano:2028},
+    angulos:{nome:'Ângulos e triângulos',mat:true,ano:2028}, estatistica:{nome:'Média e probabilidade',mat:true,ano:2028},
+    circunferencia:{nome:'Circunferência e polígonos',mat:true,ano:2028},
+    sujeito:{nome:'Sujeito e predicado',ano:2028}, complementos:{nome:'Verbo e complementos',ano:2028}, pronomes:{nome:'Pronomes',ano:2028},
+    modos:{nome:'Modos verbais',ano:2028}, denotacao:{nome:'Denotação e conotação',ano:2028}, generos:{nome:'Gêneros textuais e fato × opinião',ano:2028}
+  }
+};
+const anoBolsa = () => Number(cfg.ano) || (Number(cfg.maiaSerie)===5 ? 2028 : 2027);
+const ehNovo2028 = (k,sk) => !!SKILLS_2028[k][sk];
+function aplicarAno(){
+  const a=anoBolsa();
+  for(const k of ['maia','jaquinho']){
+    const novo=Object.assign({}, SKILLS_BASE[k], a>=2028 ? SKILLS_2028[k] : {});
+    if(JSON.stringify(Object.keys(novo))!==JSON.stringify(Object.keys(SKILLS[k]))){ SKILLS[k]=novo; delete BANCO_PT[k]; }
+  }
+  cfg.maiaSerie = a>=2028 ? 5 : 4;
+}
+
+/* alternativas numéricas com a certa em posição de tamanho sorteada (mesma ideia do mc), para números negativos, ângulos etc. */
+const fmtZ = n => (n<0 ? '−'+N(Math.abs(n)) : N(n));
+const fmtS = n => (n<0 ? '−'+Math.abs(n) : '+'+n);   // inteiro com sinal: −7, +7
+function mcNum(c, wrongs, fmt=fmtZ, passo=1, negativos=false){
+  const okW=w=>Number.isFinite(w) && w!==c && (negativos || c<=0 || w>0);   // resposta positiva: sem alternativa zero ou negativa
+  const ws=[...new Set(wrongs.filter(okW))];
+  for(let k=1; ws.length<12 && k<30; k++){ for(const s of [1,-1]){ const w=c+s*k*passo; if(okW(w) && !ws.includes(w)) ws.push(w); } }
+  const abaixo=ws.filter(w=>w<c), acima=ws.filter(w=>w>c);
+  const ordem=l=>l.sort((x,y)=>(wrongs.includes(y)-wrongs.includes(x))||(Math.abs(x-c)-Math.abs(y-c)));
+  ordem(abaixo); ordem(acima);
+  const ranks=[0,1,2,3].filter(r=>abaixo.length>=r && acima.length>=3-r); const r=pick(ranks);
+  const opts=[c,...abaixo.slice(0,r),...acima.slice(0,3-r)].map(fmt), sh=shuffle(opts);
+  return { options: sh, a: sh.indexOf(fmt(c)) };
+}
+const virg = x => String(Math.round(x*100)/100).replace('.',',');
+
+Object.assign(GEN.jaquinho, {
+  inteiros(){
+    const t=pick(['temp','soma','sub','mult','div','saldo']);
+    if(t==='temp'){ const a=rnd(2,12), b=a+rnd(3,12), r=a-b;
+      return { q:`Em Campos do Jordão, a temperatura era ${a} °C à tarde e caiu ${b} graus durante a madrugada. Qual foi a temperatura da madrugada?`, ...mcNum(r,[b-a,a+b,r-1,r+1],n=>fmtZ(n)+' °C',1,true),
+        ex:`${a} − ${b} = ${fmtZ(r)}. Desceu mais do que tinha acima do zero, então passou para baixo do zero: ${fmtZ(r)} °C.` }; }
+    if(t==='saldo'){ const a=rnd(20,90)*10, b=a+rnd(5,40)*10, c=rnd(3,30)*10, r=a-b+c;
+      return { q:`O Jaquinho tinha R$ ${a} no cofrinho do jogo online. Gastou R$ ${b} (ficou devendo) e depois ganhou R$ ${c}. Qual é o saldo dele agora?`, ...mcNum(r,[a+b+c,b-a+c,a-b-c,-(r)],n=>(n<0?'−R$ '+Math.abs(n):'R$ '+n),10,true),
+        ex:`${a} − ${b} = ${fmtZ(a-b)}. Depois ${fmtZ(a-b)} + ${c} = ${fmtZ(r)}. Saldo negativo quer dizer que ainda deve.` }; }
+    const a=rnd(2,15), b=rnd(2,15);
+    if(t==='soma'){ const r=-a+b; return { q:`Quanto é (−${a}) + (+${b})?`, ...mcNum(r,[a+b,-(a+b),a-b===r?r+2:a-b,r+2],fmtZ,1,true),
+      ex:`Sinais diferentes: subtrai (${Math.max(a,b)} − ${Math.min(a,b)} = ${Math.abs(r)}) e fica com o sinal do maior (em valor absoluto): ${fmtZ(r)}.` }; }
+    if(t==='sub'){ const r=-a-(-b); return { q:`Quanto é (−${a}) − (−${b})?`, ...mcNum(r,[-a-b,a+b,a-b===r?r-2:a-b,-r===r?r+3:-r],fmtZ,1,true),
+      ex:`Menos com menos vira mais: (−${a}) − (−${b}) = −${a} + ${b} = ${fmtZ(r)}.` }; }
+    if(t==='mult'){ const s=pick([[-1,1],[-1,-1],[1,-1]]), x=s[0]*rnd(2,9), y=s[1]*rnd(2,9), r=x*y;
+      return { q:`Quanto é (${fmtS(x)}) × (${fmtS(y)})?`, ...mcNum(r,[-r,x+y,r+Math.abs(x)],fmtZ,Math.abs(x),true),
+        ex:`Regra dos sinais: sinais iguais dão +, sinais diferentes dão −. ${Math.abs(x)} × ${Math.abs(y)} = ${Math.abs(r)}, então ${fmtZ(r)}.` }; }
+    const d=rnd(2,9), q=rnd(2,12), sx=pick([-1,1]), sd=sx>0?-1:pick([-1,1]), n=sx*d*q, dd=sd*d, r=n/dd;
+    return { q:`Quanto é (${fmtS(n)}) ÷ (${fmtS(dd)})?`, ...mcNum(r,[-r,r+1,r-1],fmtZ,1,true),
+      ex:`${Math.abs(n)} ÷ ${d} = ${q}. Sinais ${sx===sd?'iguais → resultado positivo':'diferentes → resultado negativo'}: ${fmtZ(r)}.` };
+  },
+  equacoes(){
+    const t=pick(['simples','simples','parenteses','dois_lados','pensei']); const x=rnd(-3,12)||4;
+    if(t==='simples'){ const a=rnd(2,9), b=rnd(1,30), c=a*x+b;
+      return { q:`Resolva: ${a}x + ${b} = ${fmtZ(c)}. Quanto vale x?`, ...mcNum(x,[(c+b)/a%1?x+2:(c+b)/a,c-b,x+1,x-1],fmtZ,1,true),
+        ex:`Passe o ${b} para o outro lado trocando o sinal: ${a}x = ${fmtZ(c)} − ${b} = ${fmtZ(a*x)}. Depois divida por ${a}: x = ${fmtZ(x)}. Confira: ${a} × (${fmtZ(x)}) + ${b} = ${fmtZ(c)}.` }; }
+    if(t==='parenteses'){ const a=rnd(2,6), b=rnd(1,9), c=a*(x+b);
+      return { q:`Resolva: ${a}(x + ${b}) = ${fmtZ(c)}. Quanto vale x?`, ...mcNum(x,[c/a+b,(c-b)/a%1?x+3:(c-b)/a,x+1,x-2],fmtZ,1,true),
+        ex:`Distributiva: ${a}x + ${a*b} = ${fmtZ(c)}. Então ${a}x = ${fmtZ(c-a*b)} e x = ${fmtZ(x)}. (Ou divida tudo por ${a}: x + ${b} = ${fmtZ(c/a)}, x = ${fmtZ(x)}.)` }; }
+    if(t==='dois_lados'){ let a,c,b,d; do{ a=rnd(3,9); c=rnd(1,a-1); b=rnd(1,20); d=(a-c)*x+b; }while(d<=0);
+      return { q:`Resolva: ${a}x + ${b} = ${c}x + ${d}. Quanto vale x?`, ...mcNum(x,[(d+b)/(a-c)%1?x+2:(d+b)/(a-c),(d-b)/(a+c)%1?x-2:(d-b)/(a+c),x+1,x-1],fmtZ,1,true),
+        ex:`Letras de um lado, números do outro (trocando o sinal de quem muda): ${a}x − ${c}x = ${d} − ${b} → ${a-c}x = ${fmtZ(d-b)} → x = ${fmtZ(x)}.` }; }
+    const y=rnd(3,15), a=rnd(2,5), b=rnd(2,20), c=a*y+b;
+    return { q:`Pensei num número, multipliquei por ${a} e somei ${b}. Deu ${c}. Em que número eu pensei?`, ...mcNum(y,[c/a%1?y+2:c/a,(c+b)/a%1?y+3:(c+b)/a,c-b,y-1]),
+      ex:`Monte a equação: ${a}n + ${b} = ${c}. Faça o caminho de volta: ${c} − ${b} = ${c-b}; ${c-b} ÷ ${a} = ${y}.` };
+  },
+  proporcao(){
+    const t=pick(['direta','direta','inversa','escala','razao']);
+    if(t==='direta'){ const u=rnd(3,15), a=rnd(2,6), b=rnd(7,15), p=u*a, r=u*b; const item=pick([['cadernos','R$'],['cordas de violino','R$'],['ingressos de cinema','R$']]);
+      return { q:`${a} ${item[0]} custam R$ ${p}. Quanto custam ${b} ${item[0]} iguais?`, ...mcNum(r,[p+b,p*b,u*(b-a),r+u],n=>'R$ '+N(n),u),
+        ex:`Regra de três direta (mais itens, mais dinheiro): cada um custa ${p} ÷ ${a} = R$ ${u}. Então ${b} × ${u} = R$ ${r}.` }; }
+    if(t==='inversa'){ const [a,d,b]=pick([[4,12,6],[3,20,5],[6,10,4],[2,15,3],[5,12,6],[8,9,6],[4,15,10]]), r=a*d/b;
+      return { q:`${a} pedreiros constroem um muro em ${d} dias. Em quantos dias ${b} pedreiros, trabalhando no mesmo ritmo, constroem o mesmo muro?`, ...mcNum(r,[d*b/a,d+b-a,d-(b-a),r+2]),
+        ex:`Grandezas inversas: mais pedreiros, MENOS dias. O trabalho total é ${a} × ${d} = ${a*d} "dias de pedreiro". Dividindo por ${b}: ${a*d} ÷ ${b} = ${r} dias.` }; }
+    if(t==='escala'){ const e=pick([100000,200000,50000,500000]), cm=rnd(2,9), km=cm*e/100000;
+      return { q:`Num mapa na escala 1 : ${N(e)}, a distância entre Juquiá e uma cidade vizinha é de ${cm} cm. Qual é a distância real?`, ...mcNum(km,[km*10,km/10,cm*e/1000,km+cm],n=>virg(n)+' km'),
+        ex:`1 cm no mapa = ${N(e)} cm na realidade = ${virg(e/100000)} km. Então ${cm} cm = ${cm} × ${virg(e/100000)} = ${virg(km)} km.` }; }
+    const g=rnd(2,6), a=g*rnd(2,5), b=g*rnd(2,5); if(a===b) return GEN.jaquinho.proporcao();
+    const certo=frac(a,b);
+    return { q:`Na turma do violino há ${a} meninas e ${b} meninos. Qual é a razão entre o número de meninas e o de meninos (na forma mais simples)?`, ...mc(certo,[frac(b,a),frac(a,a+b),frac(b,a+b)]),
+      ex:`Razão meninas : meninos = ${a}/${b}. Simplificando (divida os dois por ${gcd(a,b)}): ${certo}.` };
+  },
+  juros(){
+    const t=pick(['juros','juros','aumento','desconto','taxa']);
+    if(t==='juros'){ const C=pick([200,300,400,500,600,800,1000,1200,1500,2000]), i=pick([1,2,3,4,5,10]), m=rnd(2,12), J=C*i*m/100;
+      return { q:`O papai aplicou R$ ${N(C)} a juros simples de ${i}% ao mês, durante ${m} meses. Quanto ele recebeu de JUROS?`, ...mcNum(J,[C*i/100,C+J,J*2,C*i*m/10],n=>'R$ '+N(n),C*i/100),
+        ex:`Juros simples: J = capital × taxa × tempo. ${i}% de ${N(C)} = R$ ${N(C*i/100)} por mês. Em ${m} meses: ${N(C*i/100)} × ${m} = R$ ${N(J)}. (O montante seria ${N(C)} + ${N(J)} = R$ ${N(C+J)}.)` }; }
+    if(t==='aumento'){ const p=pick([10,20,25,30,40,50]), v=pick([40,60,80,120,160,200,240,300]), r=v*(100+p)/100;
+      return { q:`Um estojo de violino custava R$ ${v} e teve aumento de ${p}%. Quanto passou a custar?`, ...mcNum(r,[v*p/100,v+p,v*(100-p)/100,r+10],n=>'R$ '+N(n),10),
+        ex:`${p}% de ${v} = ${v} × ${p}/100 = R$ ${v*p/100}. Novo preço: ${v} + ${v*p/100} = R$ ${r}.` }; }
+    if(t==='desconto'){ const p=pick([10,15,20,25,30,40]), v=pick([60,80,100,120,200,240,300,400]), r=v*(100-p)/100;
+      if(r%1) return GEN.jaquinho.juros();
+      return { q:`Um tênis de R$ ${v} está com ${p}% de desconto. Quanto vou pagar?`, ...mcNum(r,[v*p/100,v-p,v*(100+p)/100,r-10],n=>'R$ '+N(n),5),
+        ex:`Desconto: ${p}% de ${v} = R$ ${v*p/100}. Preço final: ${v} − ${v*p/100} = R$ ${r}. (Atalho: pagar ${100-p}% → ${v} × 0,${String(100-p).padStart(2,'0')} = ${r}.)` }; }
+    const [C,J]=pick([[200,20],[500,50],[400,80],[300,45],[800,40],[1000,150]]), r=J*100/C;
+    return { q:`Um produto de R$ ${C} ficou R$ ${J} mais caro. De quantos por cento foi o aumento?`, ...mcNum(r,[J,C/J,r*2,r+5],n=>virg(n)+'%',5),
+      ex:`Taxa = aumento ÷ preço antigo = ${J} ÷ ${C} = ${virg(J/C)} = ${virg(r)}%.` };
+  },
+  angulos(){
+    const t=pick(['comp','sup','opv','triangulo','triangulo','algebra']);
+    const g=n=>N(n)+'°';
+    if(t==='comp'){ const a=rnd(5,85), r=90-a; return { q:`Qual é o complemento de um ângulo de ${a}°?`, ...mcNum(r,[180-a,a,360-a],g,5), ex:`Complementares somam 90°: 90° − ${a}° = ${r}°.` }; }
+    if(t==='sup'){ const a=rnd(10,170), r=180-a; return { q:`Qual é o suplemento de um ângulo de ${a}°?`, ...mcNum(r,[90-a>0?90-a:r+30,360-a,a],g,5), ex:`Suplementares somam 180°: 180° − ${a}° = ${r}°.` }; }
+    if(t==='opv'){ const a=rnd(20,160); return { q:`Duas retas se cruzam e formam um ângulo de ${a}°. Quanto mede o ângulo oposto pelo vértice a ele?`, ...mcNum(a,[180-a,90-a>0?90-a:a+20,360-a],g,5),
+      ex:`Ângulos opostos pelo vértice são IGUAIS: ${a}°. (O vizinho dele é que mede 180° − ${a}° = ${180-a}°.)` }; }
+    if(t==='triangulo'){ let a,b; do{ a=rnd(25,95); b=rnd(25,95); }while(a+b>=170); const r=180-a-b;
+      return { q:`Num triângulo, dois ângulos medem ${a}° e ${b}°. Quanto mede o terceiro?`, ...mcNum(r,[360-a-b,90-(a+b)/2>0&&(a+b)%2===0?90-(a+b)/2:r+10,a+b],g,5),
+        ex:`A soma dos ângulos internos de qualquer triângulo é 180°: 180° − ${a}° − ${b}° = ${r}°.` }; }
+    const x=rnd(10,40), a=pick([2,3,4]), b=rnd(5,30), c=a-1, d=b+x; // a·x + b = c·x + d  (opostos pelo vértice)
+    return { q:`Dois ângulos opostos pelo vértice medem (${a}x + ${b})° e (${c===1?'':c}x + ${d})°. Quanto vale x?`, ...mcNum(x,[(d+b)/(a-c),d-b+5,x+5,a*x+b],n=>N(n)),
+      ex:`Opostos pelo vértice são iguais: ${a}x + ${b} = ${c===1?'':c}x + ${d} → ${a-c===1?'':a-c}x = ${d-b} → x = ${x}. Cada ângulo mede ${a*x+b}°.` };
+  },
+  estatistica(){
+    const t=pick(['media','media','falta','prob','prob']);
+    if(t==='media'){ let ns,s; do{ ns=Array.from({length:pick([3,4,5])},()=>rnd(4,10)); s=ns.reduce((a,b)=>a+b,0); }while(s%ns.length); const r=s/ns.length;
+      return { q:`As notas do Jaquinho foram ${ns.join(', ')}. Qual é a média aritmética?`, ...mcNum(r,[s,Math.max(...ns),Math.min(...ns),r+1]),
+        ex:`Média = soma ÷ quantidade = (${ns.join(' + ')}) ÷ ${ns.length} = ${s} ÷ ${ns.length} = ${r}.` }; }
+    if(t==='falta'){ const m=rnd(6,8), a=rnd(5,9), b=rnd(5,9), r=3*m-a-b; if(r<0||r>10) return GEN.jaquinho.estatistica();
+      return { q:`Para passar, a média de 3 provas tem que ser ${m}. O Jaquinho tirou ${a} e ${b}. Quanto ele precisa tirar na 3ª prova para fechar média ${m}?`, ...mcNum(r,[m,2*m-a-b+m-1,r+1,r-1].filter(x=>x>=0)),
+        ex:`Soma necessária = 3 × ${m} = ${3*m}. Já tem ${a} + ${b} = ${a+b}. Falta ${3*m} − ${a+b} = ${r}.` }; }
+    const casos=[['Ao jogar um dado comum, qual é a probabilidade de sair um número par?','1/2','Pares: 2, 4, 6 → 3 casos em 6. 3/6 = 1/2.',['1/3','1/6','2/3']],
+      ['Ao jogar um dado comum, qual é a probabilidade de sair um número maior que 4?','1/3','Maiores que 4: 5 e 6 → 2 casos em 6. 2/6 = 1/3.',['1/2','2/3','1/6']],
+      ['Ao jogar um dado comum, qual é a probabilidade de sair o 6?','1/6','Só um caso (o 6) em 6 possíveis: 1/6.',['1/2','1/3','6/6']],
+      ['Numa caixa há 3 bolas azuis e 5 vermelhas. Tirando uma sem olhar, qual é a probabilidade de ser azul?','3/8','Casos favoráveis: 3. Total: 3 + 5 = 8. Probabilidade: 3/8.',['3/5','5/8','1/3']],
+      ['Numa caixa há 4 bolas verdes e 6 amarelas. Tirando uma sem olhar, qual é a probabilidade de ser amarela?','3/5','6 amarelas em 10 bolas: 6/10 = 3/5.',['2/5','2/3','1/6']],
+      ['Jogando uma moeda duas vezes, qual é a probabilidade de sair cara nas duas?','1/4','Possibilidades: CC, CK, KC, KK → 4. Só 1 tem cara nas duas: 1/4.',['1/2','1/3','2/4']]];
+    const [q,c,ex,w]=pick(casos); return { q, ...mc(c,w), ex };
+  },
+  circunferencia(){
+    const t=pick(['comprimento','comprimento','soma','regular']);
+    if(t==='comprimento'){ const r=rnd(2,20), C=Math.round(2*3.14*r*100)/100;
+      return { q:`Uma roda de bicicleta tem raio de ${r} cm. Quanto mede o contorno (comprimento) da roda? Use π = 3,14.`, ...mcNum(C,[3.14*r,3.14*r*r,2*r,C+3.14],n=>virg(n)+' cm',3.14),
+        ex:`Comprimento = 2 × π × raio = 2 × 3,14 × ${r} = ${virg(C)} cm. (Erro comum: usar só π × r, que é metade da volta.)` }; }
+    const pol=pick([[5,'pentágono'],[6,'hexágono'],[8,'octógono'],[10,'decágono'],[4,'quadrilátero'],[12,'dodecágono']]);
+    const S=(pol[0]-2)*180;
+    if(t==='soma') return { q:`Qual é a soma dos ângulos internos de um ${pol[1]} (${pol[0]} lados)?`, ...mcNum(S,[pol[0]*180,(pol[0]-1)*180,360],n=>N(n)+'°',180),
+      ex:`Soma dos ângulos internos = (n − 2) × 180°. Com n = ${pol[0]}: (${pol[0]} − 2) × 180° = ${N(S)}°. Dá para dividir o polígono em ${pol[0]-2} triângulos.` };
+    const ai=S/pol[0]; if(ai%1) return GEN.jaquinho.circunferencia();
+    return { q:`Quanto mede cada ângulo interno de um ${pol[1]} REGULAR (${pol[0]} lados iguais)?`, ...mcNum(ai,[360/pol[0],180-ai===ai?ai+20:180-ai,S],n=>N(n)+'°',10),
+      ex:`Soma = (${pol[0]} − 2) × 180° = ${N(S)}°. Regular tem ângulos iguais: ${N(S)}° ÷ ${pol[0]} = ${ai}°.` };
+  }
+});
+
+Object.assign(GEN.maia, {
+  decimais(){
+    const t=pick(['soma','compara','ler','meio','troco']);
+    if(t==='soma'){ const a=rnd(1,9)*100+pick([25,50,75,10,40]), b=rnd(1,6)*100+pick([25,50,75,30,60]), s=a+b;
+      return { q:`A Maya comprou um esmalte de ${reais(a)} e um batom de ${reais(b)}. Quanto gastou?`, ...mc(reais(s),[reais(s-100),reais(s+100),reais(a+b/10|0),reais(s-10)]),
+        ex:`Arme a conta com a VÍRGULA embaixo da vírgula: ${dec2(a)} + ${dec2(b)} = ${dec2(s)}. Centavos com centavos, reais com reais.` }; }
+    if(t==='compara'){ const pares=[['0,5','0,45'],['0,8','0,75'],['1,2','1,15'],['2,5','2,35'],['0,6','0,09'],['3,1','3,05']]; const [m,n]=pick(pares);
+      return { q:`Qual número é MAIOR: ${m} ou ${n}?`, ...mc(m,[n,'São iguais','Não dá para saber']),
+        ex:`Iguale as casas: ${m} = ${m.length<n.length?m+'0':m} e ${n}. Compare: ${m} é maior. (O número com mais algarismos depois da vírgula NÃO é o maior!)` }; }
+    if(t==='ler'){ const i=rnd(1,9); let d; do{ d=rnd(1,9); }while(d===i);
+      return { q:`Como se escreve "${i} inteiros e ${d} décimos" com vírgula?`, ...mc(`${i},${d}`,[`${i},0${d}`,`${d},${i}`,`${i}${d}`]),
+        ex:`Décimos é a 1ª casa depois da vírgula: ${i},${d}. Centésimos seria a 2ª casa.` }; }
+    if(t==='meio'){ const k=pick([[1,'meio','0,5'],[1,'um quarto','0,25'],[3,'três quartos','0,75'],[1,'um décimo','0,1']]);
+      return { q:`"${k[1]}" (de 1 inteiro) é igual a qual número decimal?`, ...mc(k[2],['0,5','0,25','0,75','0,1','1,5','0,05'].filter(x=>x!==k[2]).slice(0,4)),
+        ex:`${k[1]}: 1 ÷ ${k[2]==='0,5'?2:k[2]==='0,1'?10:4}${k[0]===3?' × 3':''} = ${k[2]}. Pense em dinheiro: R$ ${k[2]} é ${k[2]==='0,5'?'50 centavos, meio real':k[2]==='0,25'?'25 centavos':k[2]==='0,75'?'75 centavos':'10 centavos'}.` }; }
+    const p=rnd(2,9)*100+pick([50,25,75]), nota=p<500?5:p<1000?10:20, t2=nota*100-p;
+    return { q:`Um sorvete custou ${reais(p)}. A Maya pagou com uma nota de R$ ${nota}. Qual foi o troco?`, ...mc(reais(t2),[reais(t2+100),reais(t2-100),reais(t2+50),reais(t2-50)]),
+      ex:`${nota},00 − ${dec2(p)} = ${dec2(t2)}. Dica: complete até o real inteiro e depois até a nota.` };
+  },
+  medidas(){
+    const t=pick(['m_cm','km_m','kg_g','l_ml','cm_m','min_h']);
+    if(t==='m_cm'){ const m=rnd(2,9), cm=rnd(1,9)*10, r=m*100+cm; return { q:`A Maya mediu o tapete do quarto: ${m} m e ${cm} cm. Quantos centímetros são ao todo?`, ...mcNum(r,[m*10+cm,m+cm,m*1000+cm],n=>N(n)+' cm',10), ex:`1 m = 100 cm. ${m} m = ${m*100} cm. ${m*100} + ${cm} = ${r} cm.` }; }
+    if(t==='km_m'){ const k=rnd(2,9), r=k*1000; return { q:`O caminho até a casa dos avós tem ${k} km. Quantos metros são?`, ...mcNum(r,[k*100,k*10,k*10000],n=>N(n)+' m',1000), ex:`1 km = 1.000 m. ${k} × 1.000 = ${N(r)} m.` }; }
+    if(t==='kg_g'){ const kg=rnd(1,4), g=pick([250,500,750]), r=kg*1000+g; return { q:`Um pacote de farinha para brigadeiro pesa ${kg} kg e ${g} g. Quantos gramas são?`, ...mcNum(r,[kg*100+g,kg+g,kg*10+g],n=>N(n)+' g',250), ex:`1 kg = 1.000 g. ${kg} kg = ${N(kg*1000)} g. ${N(kg*1000)} + ${g} = ${N(r)} g.` }; }
+    if(t==='l_ml'){ const n=pick([2,4,5,8,10]), ml=pick([200,250,500]), r=n*ml; return { q:`A mamãe encheu ${n} copos de ${ml} mL com suco. Quantos litros de suco ela usou?`, ...mc(virg(r/1000)+' L',[virg(r/100)+' L',N(r)+' L',virg(r/1000+0.5)+' L']), ex:`${n} × ${ml} mL = ${N(r)} mL. Como 1 L = 1.000 mL: ${N(r)} mL = ${virg(r/1000)} L.` }; }
+    if(t==='cm_m'){ const cm=pick([150,250,300,450,120,500]); return { q:`O James tem ${cm} cm de fita para enfeitar. Quantos metros são?`, ...mc(virg(cm/100)+' m',[virg(cm/10)+' m',N(cm)+' m',virg(cm/1000)+' m']), ex:`100 cm = 1 m. ${cm} ÷ 100 = ${virg(cm/100)} m.` }; }
+    const h=rnd(1,3), m=pick([15,20,30,45]), r=h*60+m; return { q:`A aula de órgão durou ${h} hora${h>1?'s':''} e ${m} minutos. Quantos minutos ao todo?`, ...mcNum(r,[h*100+m,h+m,h*60],n=>N(n)+' min',15), ex:`1 hora = 60 minutos. ${h} × 60 = ${h*60}. ${h*60} + ${m} = ${r} minutos.` };
+  },
+  area(){
+    const t=pick(['ret','ret','quad','azulejo','compara']);
+    if(t==='ret'){ let w=rnd(3,12),h=rnd(2,9); if(w===h) w++; const A=w*h; return { q:`O tapete retangular do quarto da Maya mede ${w} m por ${h} m. Qual é a ÁREA do tapete?`, ...mcNum(A,[2*(w+h),w+h,A+w],n=>N(n)+' m²',h), ex:`Área do retângulo = comprimento × largura = ${w} × ${h} = ${A} m². (O contorno, ${2*(w+h)} m, é o perímetro, outra coisa!)` }; }
+    if(t==='quad'){ const l=rnd(3,12), A=l*l; return { q:`Um quadrado tem ${l} cm de lado. Qual é a sua área?`, ...mcNum(A,[4*l,2*l,A+l],n=>N(n)+' cm²',l), ex:`Área do quadrado = lado × lado = ${l} × ${l} = ${A} cm².` }; }
+    if(t==='azulejo'){ const w=rnd(3,8), h=rnd(2,6), A=w*h; return { q:`O piso da cozinha da vovó tem ${w} fileiras com ${h} azulejos quadrados em cada uma. Quantos azulejos cobrem o piso?`, ...mcNum(A,[w+h,2*(w+h),A-w],n=>N(n),h), ex:`São ${w} fileiras de ${h}: ${w} × ${h} = ${A} azulejos. Isso é a área medida em "azulejos".` }; }
+    const a1=[rnd(3,7),rnd(3,7)], a2=[rnd(2,9),rnd(2,9)], A1=a1[0]*a1[1], A2=a2[0]*a2[1]; if(A1===A2) return GEN.maia.area();
+    const maior=A1>A2?'O canteiro A':'O canteiro B';
+    return { q:`O canteiro A mede ${a1[0]} m por ${a1[1]} m. O canteiro B mede ${a2[0]} m por ${a2[1]} m. Qual tem a MAIOR área?`, ...mc(maior,[A1>A2?'O canteiro B':'O canteiro A','Os dois têm a mesma área','Não dá para saber']),
+      ex:`Área A = ${a1[0]} × ${a1[1]} = ${A1} m². Área B = ${a2[0]} × ${a2[1]} = ${A2} m². ${maior.replace('O c','O c')} é maior.` };
+  },
+  fracoes_eq(){
+    const t=pick(['equiv','compara_den','compara_num','soma']);
+    if(t==='equiv'){ const d=pick([2,3,4,5]), n=rnd(1,d-1), k=rnd(2,5), r=n*k; return { q:`Complete para as frações ficarem equivalentes: ${n}/${d} = ?/${d*k}`, ...mcNum(r,[n+k,d*k-n,r+1,n*d]), ex:`O de baixo foi multiplicado por ${k} (${d} × ${k} = ${d*k}). Faça o mesmo em cima: ${n} × ${k} = ${r}. Então ${n}/${d} = ${r}/${d*k}.` }; }
+    if(t==='compara_den'){ const d=pick([5,6,7,8,9,10]), a=rnd(1,d-1); let b; do{ b=rnd(1,d-1); }while(b===a); const m=Math.max(a,b);
+      return { q:`Qual fração é MAIOR: ${a}/${d} ou ${b}/${d}?`, ...mc(`${m}/${d}`,[`${Math.min(a,b)}/${d}`,'São iguais','Não dá para saber']), ex:`Mesmo número embaixo: pedaços do mesmo tamanho. Quem tem MAIS pedaços (número de cima maior) é maior: ${m}/${d}.` }; }
+    if(t==='compara_num'){ const [a,b]=shuffle([2,3,4,5,6,8]).slice(0,2), m=Math.min(a,b);
+      return { q:`Qual pedaço de pizza é MAIOR: 1/${a} ou 1/${b}?`, ...mc(`1/${m}`,[`1/${Math.max(a,b)}`,'São iguais','Não dá para saber']), ex:`Com o 1 em cima, quanto MAIOR o número de baixo, MENOR o pedaço (a pizza foi cortada em mais partes). 1/${m} é maior.` }; }
+    const d=pick([5,6,7,8,9,10]), a=rnd(1,d-2), b=rnd(1,d-1-a);
+    return { q:`A Maya comeu ${a}/${d} de uma torta e o papai comeu ${b}/${d}. Que fração da torta os dois comeram juntos?`, ...mc(`${a+b}/${d}`,[`${a+b}/${d*2}`,`${a*b}/${d}`,`${a+b+1}/${d}`]), ex:`Mesmo número embaixo: soma só os de cima e repete o de baixo. ${a} + ${b} = ${a+b} → ${a+b}/${d}.` };
+  },
+  geometria(){
+    const casos=[['Quantos lados tem um hexágono?','6','Hexa = 6: o hexágono tem 6 lados e 6 vértices (como o favo de mel).',['5','8','7']],
+      ['Quantos lados tem um pentágono?','5','Penta = 5: 5 lados e 5 vértices.',['6','4','8']],
+      ['Quantos vértices (pontas) tem um triângulo?','3','Triângulo: 3 lados e 3 vértices.',['4','2','6']],
+      ['Quantas faces tem um cubo (como um dado)?','6','O dado tem 6 faces, uma para cada número de 1 a 6.',['4','8','12']],
+      ['Quantas arestas tem um cubo?','12','4 em cima, 4 embaixo e 4 em pé: 12 arestas.',['6','8','10']],
+      ['Quantos vértices tem um cubo?','8','4 cantos em cima e 4 embaixo: 8 vértices.',['6','12','4']],
+      ['Qual destes objetos tem a forma de um cilindro?','Uma lata de leite condensado','O cilindro tem duas bases redondas e a lateral "enrolada", como uma lata.',['Um dado','Uma bola','Uma caixa de sapato']],
+      ['Qual destes objetos tem a forma de uma esfera?','Uma bola de futebol','A esfera é toda redonda, sem bases nem pontas.',['Uma lata','Um dado','Um chapéu de festa']],
+      ['Qual destes objetos tem a forma de um cone?','Um chapéu de festa','O cone tem uma base redonda e termina numa ponta.',['Uma lata','Um dado','Uma bola']],
+      ['Um ângulo reto mede…','90°','O ângulo reto é o "canto" de uma folha de papel: 90 graus.',['180°','45°','360°']],
+      ['Quantas faces tem uma pirâmide de base quadrada?','5','1 base quadrada + 4 triângulos nas laterais = 5 faces.',['4','6','8']],
+      ['Qual figura tem 4 lados iguais e 4 ângulos retos?','Quadrado','Quadrado: 4 lados iguais e 4 cantos de 90°. O retângulo tem os cantos retos, mas os lados não são todos iguais.',['Retângulo comprido','Triângulo','Pentágono']]];
+    const [q,c,ex,w]=pick(casos); return { q, ...mc(c,w), ex };
+  },
+  mult2(){
+    const a=rnd(12,49), b=rnd(11,29), r=a*b, u=b%10, d=b-u;
+    const ctx=pick([`Cada caixa tem ${a} brigadeiros. Quantos brigadeiros há em ${b} caixas?`,`Quanto é ${a} × ${b}?`,`O recital teve ${b} fileiras com ${a} cadeiras em cada. Quantas cadeiras ao todo?`]);
+    return { q:ctx, ...mcNum(r,[a*u+d,a*u+a*(d/10),r+10,r-a],N,a),
+      ex:`Separe o ${b} em ${d} + ${u}: ${a} × ${u} = ${a*u} e ${a} × ${d} = ${a*d}. Some: ${a*u} + ${a*d} = ${N(r)}. (Erro comum: esquecer o zero do ${a} × ${d}.)` };
+  }
+});
+
+/* Lições (Para estudar) dos assuntos da Bolsa 2028 */
+Object.assign(LICOES.jaquinho, {
+  inteiros:['Abaixo de zero também tem número','Números inteiros incluem os negativos: −3, −10… Aparecem em temperatura, saldo devedor, andar de garagem (subsolo −1).','(−5) + 8 = 3. (−5) − 3 = −8. (−4) × (−3) = 12.','Na soma: sinais iguais, soma e mantém o sinal; sinais diferentes, subtrai e fica o sinal do maior. Na multiplicação e divisão: sinais iguais dão +, diferentes dão −.'],
+  equacoes:['A balança equilibrada','Equação é uma balança: o que você faz de um lado, faz do outro. O objetivo é deixar o x sozinho.','3x + 5 = 20 → 3x = 15 → x = 5. Confira: 3 × 5 + 5 = 20. ✓','Quem muda de lado troca de operação: + vira −, × vira ÷.'],
+  proporcao:['A regra de três','Grandezas diretas: uma aumenta, a outra aumenta junto (mais cadernos, mais dinheiro). Inversas: uma aumenta, a outra diminui (mais pedreiros, menos dias).','3 cadernos = R$ 24 → 1 caderno = R$ 8 → 5 cadernos = R$ 40.','Antes de calcular, pergunte: "se uma aumenta, a outra aumenta ou diminui?".'],
+  juros:['Porcentagem de verdade: preço, desconto e juros','Porcentagem é "por cem". Juros simples: o dinheiro rende sempre a mesma quantia por mês.','R$ 500 a 2% ao mês por 3 meses: 2% de 500 = 10 por mês → 10 × 3 = R$ 30 de juros.','Aumento de 20%: multiplica por 1,2. Desconto de 20%: multiplica por 0,8.'],
+  angulos:['Os ângulos que andam em dupla','Complementares somam 90°. Suplementares somam 180°. Opostos pelo vértice são iguais. No triângulo, os 3 ângulos somam 180°.','Complemento de 30° = 60°. Suplemento de 30° = 150°. Triângulo com 50° e 60° → o terceiro mede 70°.','"C" de complemento vem antes de "S" de suplemento, e 90 vem antes de 180.'],
+  estatistica:['Média e chance','Média aritmética: soma tudo e divide pela quantidade. Probabilidade: casos que você quer ÷ casos possíveis.','Notas 6, 8 e 10: média = 24 ÷ 3 = 8. Dado: chance de sair 6 = 1/6.','Probabilidade é sempre entre 0 (impossível) e 1 (certeza).'],
+  circunferencia:['A volta completa e os polígonos','Comprimento da circunferência = 2 × π × raio (π ≈ 3,14). Soma dos ângulos internos de um polígono = (n − 2) × 180°.','Raio 10 cm → 2 × 3,14 × 10 = 62,8 cm. Hexágono: (6 − 2) × 180° = 720°.','Diâmetro = 2 × raio. Se o problema der o diâmetro, use π × diâmetro.'],
+  sujeito:['Quem faz e o que se diz','Sujeito é de quem se fala; predicado é o que se diz sobre o sujeito. Para achar o sujeito, pergunte ao verbo "quem?".','“O Jaquinho tocou violino.” Quem tocou? O Jaquinho (sujeito). “tocou violino” (predicado).','Tipos: simples (1 núcleo), composto (2 ou mais), oculto (dá para saber pela terminação do verbo), indeterminado e oração sem sujeito (verbos de tempo e fenômenos da natureza: “Choveu”).'],
+  complementos:['O verbo precisa de complemento?','Verbo intransitivo tem sentido completo (“O bebê dormiu”). Transitivo direto pede complemento sem preposição (“comprei pão”). Transitivo indireto pede preposição (“gosto DE música”). Verbo de ligação liga o sujeito a uma característica (“ela está cansada”).','“Ele precisa DE ajuda” → objeto indireto: “de ajuda”.','Pergunte ao verbo “o quê?” ou “de quê / a quem?”. Se a resposta vem com preposição, é objeto indireto.'],
+  pronomes:['As palavras que substituem','Pronome substitui ou acompanha o nome. Pessoais (eu, tu, ele, me, o, lhe), possessivos (meu, seu, nosso), demonstrativos (este, esse, aquele), indefinidos (alguém, ninguém, todo), relativos (que, onde, o qual).','“Encontrei o Daniel e convidei-o.” O “o” substitui “o Daniel”.','Este = perto de quem fala; esse = perto de quem ouve; aquele = longe dos dois.'],
+  modos:['Certeza, possibilidade ou ordem','Indicativo: certeza (eu faço, fiz, farei). Subjuntivo: dúvida ou desejo (que eu faça, se eu fizesse, quando eu fizer). Imperativo: ordem ou pedido (faça!).','“Se eu ESTUDASSE mais, tiraria 10.” → subjuntivo.','Truque: o subjuntivo costuma vir depois de “que”, “se” ou “quando”.'],
+  denotacao:['Sentido do dicionário × sentido figurado','Denotação: palavra no sentido literal, do dicionário. Conotação: sentido figurado, que depende do contexto.','“O gelo derreteu” (denotação). “Ela tem um coração de gelo” (conotação: é fria, insensível).','Pergunte: dá para entender ao pé da letra? Se não, é conotação.'],
+  generos:['Cada texto tem um jeito','Notícia informa um fato recente; reportagem aprofunda o assunto; texto de divulgação científica explica ciência para todos; artigo de opinião defende um ponto de vista; crônica conta o cotidiano com leveza.','“A chuva alagou 3 ruas ontem” é FATO. “A prefeitura foi irresponsável” é OPINIÃO.','Fato pode ser comprovado; opinião é um julgamento de alguém (traz palavras como “melhor”, “absurdo”, “deveria”).']
+});
+Object.assign(LICOES.maia, {
+  decimais:['A vírgula do dinheiro','Os números depois da vírgula são pedaços do inteiro. A 1ª casa é dos décimos, a 2ª dos centésimos, igual aos centavos.','R$ 2,50 = 2 reais e 50 centavos. 0,5 é meio. 0,25 é um quarto.','Na conta, vírgula embaixo de vírgula!'],
+  medidas:['Medir é comparar','Comprimento: 1 km = 1.000 m; 1 m = 100 cm. Massa: 1 kg = 1.000 g. Capacidade: 1 L = 1.000 mL. Tempo: 1 h = 60 min.','2 m e 30 cm = 230 cm. 1 kg e 500 g = 1.500 g.','Para passar de uma unidade grande para pequena, MULTIPLICA; da pequena para grande, DIVIDE.'],
+  area:['Quantos quadradinhos cabem?','Área é o espaço de dentro de uma figura. No retângulo: comprimento × largura. Perímetro é só o contorno.','Tapete de 4 m por 3 m: área = 12 m²; perímetro = 4 + 3 + 4 + 3 = 14 m.','Área usa m² ou cm² (o “quadradinho”); perímetro usa m ou cm.'],
+  fracoes_eq:['Pedaços iguais, nomes diferentes','Frações equivalentes representam a mesma quantidade: 1/2 = 2/4 = 4/8. Multiplique (ou divida) em cima e embaixo pelo mesmo número.','1/2 da pizza = 4/8 da pizza: muda o número de cortes, não o quanto você come.','Mesmo número embaixo: quem tem mais em cima é maior. Com 1 em cima: quanto maior embaixo, menor o pedaço.'],
+  geometria:['As formas ao nosso redor','Figuras planas: triângulo (3 lados), quadrado e retângulo (4), pentágono (5), hexágono (6). Sólidos: cubo, cilindro, cone, esfera, pirâmide.','O dado é um cubo: 6 faces, 12 arestas, 8 vértices.','Face = lado plano; aresta = “dobra” entre duas faces; vértice = ponta.'],
+  mult2:['Multiplicando por 2 algarismos','Separe o número de baixo em dezenas e unidades, multiplique por cada parte e some.','23 × 14 = 23 × 4 + 23 × 10 = 92 + 230 = 322.','Na conta armada, a 2ª linha começa com um 0 (ou pulando uma casa), porque é multiplicação pela dezena.'],
+  acentuacao:['O chapéu das palavras','A sílaba mais forte (tônica) decide o acento. Toda proparoxítona tem acento (lâmpada, música). O til (~) deixa o som anasalado (mãe, pão).','MÚ-si-ca, PÁS-sa-ro, SÁ-ba-do: todas acentuadas.','Fale a palavra batendo palmas: a palma mais forte é a sílaba tônica.'],
+  verbos:['A palavra da ação e o tempo dela','Verbo indica ação, estado ou fenômeno da natureza e muda conforme o tempo: presente (hoje), passado ou pretérito (ontem), futuro (amanhã).','Hoje eu TOCO órgão. Ontem eu TOQUEI. Amanhã eu TOCAREI.','Ponha “ontem”, “hoje” ou “amanhã” antes da frase para descobrir o tempo.'],
+  substantivos:['Os nomes de tudo','Substantivo dá nome a pessoas, lugares, coisas e sentimentos. Próprio (Maya, Juquiá) começa com letra maiúscula; comum (menina, cidade) não. Coletivo é o nome de um grupo: cardume (peixes), enxame (abelhas).','Diminutivo: casinha. Aumentativo: casarão.','Se dá para pôr “o” ou “a” na frente, é substantivo: a alegria, o James.'],
+  concordancia:['As palavras combinam','Artigo, substantivo e adjetivo combinam em número (singular/plural) e gênero (masculino/feminino). O verbo combina com quem faz a ação.','“As meninas bonitas cantaram.” Tudo no plural e no feminino.','Leia a frase em voz alta: se “soar estranho”, alguma palavra não combinou.'],
+  generos:['Cada texto tem uma função','Bilhete: recado curto. Carta: mensagem com data, saudação e despedida. Receita: ingredientes e modo de fazer. Notícia: conta um fato. Fábula: história com animais e uma moral.','“Mãe, fui na casa da vovó. Beijos, Maya.” → bilhete.','Pergunte: para que serve este texto?']
+});
+
+/* Passo a passo (DET) e "outro jeito de pensar" (DET2) dos assuntos da Bolsa 2028 */
+Object.assign(DET.jaquinho, {
+  inteiros:{p:['Desenhe a reta numérica: negativos à esquerda do zero, positivos à direita.','Soma com sinais iguais: soma e mantém o sinal. Sinais diferentes: subtrai e fica o sinal do maior.','Subtrair um negativo é somar: −(−3) = +3.','Multiplicação e divisão: sinais iguais → +; sinais diferentes → −.'],
+    e:[['(−7) + 4','Sinais diferentes: 7 − 4 = 3, fica o sinal do 7 (negativo): −3.'],['(−6) × (−5)','Sinais iguais: positivo. 6 × 5 = 30 → +30.']],
+    x:['Achar que −8 é maior que −3 (na reta, −8 está mais à esquerda: é menor).','Esquecer que menos com menos na subtração vira mais.'],
+    d:'A temperatura era −4 °C e subiu 9 graus. Depois caiu 7. Qual é a temperatura final?'},
+  equacoes:{p:['Deixe as letras de um lado e os números do outro.','Quem muda de lado troca a operação: + vira −, × vira ÷.','Junte os termos parecidos (3x + 2x = 5x).','Divida pelo número que acompanha o x.','CONFIRA trocando o x pelo valor encontrado.'],
+    e:[['5x − 7 = 18','5x = 18 + 7 = 25 → x = 5.'],['3(x − 2) = 2x + 4','3x − 6 = 2x + 4 → 3x − 2x = 4 + 6 → x = 10.']],
+    x:['Passar um número de lado sem trocar o sinal.','Dividir só parte da equação.'],
+    d:'A soma de três números seguidos é 72. Quais são esses números?'},
+  proporcao:{p:['Monte uma tabela com as duas grandezas, uma em cada coluna.','Pergunte: quando uma aumenta, a outra aumenta (direta) ou diminui (inversa)?','Direta: multiplique em cruz. Inversa: o produto (multiplicação) das duas fica constante.','Confira se a resposta faz sentido.'],
+    e:[['5 kg de arroz custam R$ 30. Quanto custam 8 kg?','Direta: 1 kg = 30 ÷ 5 = R$ 6 → 8 × 6 = R$ 48.'],['A 60 km/h, a viagem leva 4 h. A 80 km/h?','Inversa: 60 × 4 = 240 → 240 ÷ 80 = 3 h.']],
+    x:['Usar regra direta em situação inversa (mais pedreiros não demoram mais!).','Confundir escala: 1 : 100.000 quer dizer 1 cm = 1 km.'],
+    d:'6 torneiras enchem um tanque em 4 horas. Em quanto tempo 8 torneiras iguais enchem o mesmo tanque?'},
+  juros:{p:['Porcentagem de um valor: valor × taxa ÷ 100.','Aumento de p%: valor × (1 + p/100). Desconto de p%: valor × (1 − p/100).','Juros simples: J = C × i × t (capital × taxa × tempo, com taxa e tempo na mesma unidade).','Montante = capital + juros.'],
+    e:[['R$ 800 a 3% ao mês, por 5 meses','3% de 800 = 24 por mês → 24 × 5 = R$ 120 de juros. Montante: R$ 920.'],['Aumento de 10% e depois desconto de 10% em R$ 100','100 → 110 → 110 − 11 = R$ 99. Não volta a R$ 100!']],
+    x:['Confundir juros com montante.','Achar que +10% e −10% se anulam.'],
+    d:'Uma loja aumentou um preço em 20% e depois deu 20% de desconto. O preço final ficou maior, menor ou igual ao original? Em quantos %?'},
+  angulos:{p:['Complementares: somam 90°. Suplementares: somam 180°.','Opostos pelo vértice (retas que se cruzam): são iguais.','Triângulo: os três ângulos internos somam 180°.','Com x na medida: monte a equação usando uma dessas regras.'],
+    e:[['Ângulo cujo suplemento é o triplo dele','x + 3x = 180 → x = 45°.'],['Triângulo com ângulos x, 2x e 3x','6x = 180 → x = 30: ângulos 30°, 60° e 90°.']],
+    x:['Trocar complemento (90°) por suplemento (180°).','Achar que ângulos vizinhos (adjacentes) de retas cruzadas são iguais: são os OPOSTOS que são iguais.'],
+    d:'O complemento de um ângulo mais o suplemento dele dão 200°. Quanto mede o ângulo?'},
+  estatistica:{p:['Média: some todos os valores e divida pela quantidade de valores.','Para achar o valor que falta: média × quantidade = soma total.','Probabilidade = casos favoráveis ÷ casos possíveis.','Simplifique a fração no final.'],
+    e:[['Média de 7, 8, 9 e 4','28 ÷ 4 = 7.'],['Chance de tirar uma carta de copas num baralho de 52','13 de copas ÷ 52 = 1/4.']],
+    x:['Esquecer de dividir pela quantidade.','Contar errado os casos possíveis (no dado são 6).'],
+    d:'A média de 4 provas foi 7. Se a nota 3 for trocada por 7, qual passa a ser a média?'},
+  circunferencia:{p:['Raio vai do centro até a borda; diâmetro atravessa (diâmetro = 2 × raio).','Comprimento = 2 × π × r, com π ≈ 3,14.','Soma dos ângulos internos de um polígono de n lados = (n − 2) × 180°.','Polígono regular: divida a soma pelo número de lados.'],
+    e:[['Diâmetro de 10 cm','C = π × d = 3,14 × 10 = 31,4 cm.'],['Octógono regular','(8 − 2) × 180° = 1.080° → 1.080 ÷ 8 = 135° cada.']],
+    x:['Usar o diâmetro no lugar do raio na fórmula 2πr.','Fazer n × 180° em vez de (n − 2) × 180°.'],
+    d:'Uma roda de raio 30 cm dá 100 voltas. Quantos metros ela percorre? (π = 3,14)'},
+  sujeito:{p:['Ache o verbo da oração.','Pergunte ao verbo: “quem…?” ou “o que…?”. A resposta é o sujeito.','O resto (o que se diz do sujeito) é o predicado.','Classifique: simples, composto, oculto, indeterminado ou oração sem sujeito.'],
+    e:[['“Chegaram cedo os músicos.”','Quem chegou? Os músicos (sujeito simples, depois do verbo).'],['“Nevou no Sul.”','Fenômeno da natureza: oração sem sujeito.']],
+    x:['Achar que o sujeito vem sempre no começo da frase.','Confundir sujeito oculto (dá para saber quem é) com indeterminado (não dá).'],
+    d:'Classifique o sujeito: “Vive-se bem no interior.”'},
+  complementos:{p:['Ache o verbo e veja se ele tem sentido completo.','Se precisa de complemento, pergunte “o quê?” (objeto direto) ou “de quê / a quem / em quê?” (objeto indireto, com preposição).','Se o verbo só liga o sujeito a um estado (ser, estar, parecer, ficar, continuar), é de ligação e o estado é predicativo.'],
+    e:[['“Entreguei o presente à Maya.”','“o presente” = objeto direto; “à Maya” = objeto indireto.'],['“O Daniel ficou bravo.”','“ficou” = verbo de ligação; “bravo” = predicativo do sujeito.']],
+    x:['Achar que todo complemento é objeto direto.','Esquecer que “lhe” é objeto indireto e “o/a” é objeto direto.'],
+    d:'Classifique o verbo e os complementos: “Os alunos pediram ajuda ao professor.”'},
+  pronomes:{p:['Veja se a palavra substitui ou acompanha um nome.','Pessoal (eu, ele, me, lhe), possessivo (meu, seu), demonstrativo (este, esse, aquele), indefinido (alguém, nada), relativo (que, onde, cujo).','Na norma-padrão: “para mim” depois de preposição, mas “para eu fazer” antes de verbo.'],
+    e:[['“Esta caneta aqui é minha.”','“Esta” = demonstrativo (perto de quem fala); “minha” = possessivo.'],['“O livro que li é ótimo.”','“que” = pronome relativo (retoma “o livro”).']],
+    x:['Escrever “para mim fazer” (o certo é “para eu fazer”).','Confundir “este” (perto de mim) com “esse” (perto de você).'],
+    d:'Reescreva na norma-padrão: “Eu vi ela na escola e falei com ela.” (troque o primeiro “ela”).'},
+  modos:{p:['Indicativo: fatos e certezas.','Subjuntivo: dúvida, desejo, condição (depois de “que”, “se”, “quando”, “talvez”).','Imperativo: ordem, pedido, conselho.','Atenção aos irregulares no futuro do subjuntivo: vir → quando eu VIR; ver → quando eu VIR; pôr → quando eu PUSER; ter → TIVER; fazer → FIZER.'],
+    e:[['“Quando você ___ (ver) a Maya…”','vir (futuro do subjuntivo de ver).'],['“Se eu ___ (poder), iria.”','pudesse (pretérito imperfeito do subjuntivo).']],
+    x:['Dizer “quando eu ver” (o certo é “quando eu vir”).','Dizer “se eu fazer” (o certo é “se eu fizer”).'],
+    d:'Complete: “Se você ___ (trazer) o violino, ___ (tocar) uma música para a gente.”'},
+  denotacao:{p:['Leia a palavra no contexto.','Se o sentido é o do dicionário, literal: denotação.','Se o sentido é figurado, depende do contexto: conotação.'],
+    e:[['“O rio secou.”','Literal: denotação.'],['“Secou a fonte de ideias.”','Figurado: conotação.']],
+    x:['Achar que conotação é “errado” (é só outro sentido).'],
+    d:'Crie duas frases com a palavra “luz”: uma denotativa e uma conotativa.'},
+  generos:{p:['Pergunte qual é a FINALIDADE do texto: informar, explicar, opinar, divertir, ensinar.','Observe a estrutura: manchete e lide (notícia), argumentos (opinião), moral (fábula).','Para fato × opinião: fato pode ser comprovado; opinião é julgamento.'],
+    e:[['“O show começou às 20h.”','Fato.'],['“O show foi incrível.”','Opinião.']],
+    x:['Confundir notícia (informa) com artigo de opinião (defende uma ideia).'],
+    d:'Escreva uma manchete e um lide (quem, o quê, quando, onde) sobre o último recital da Maya.'}
+});
+Object.assign(DET.maia, {
+  decimais:{p:['A vírgula separa o inteiro dos pedaços.','1ª casa depois da vírgula: décimos. 2ª casa: centésimos (como os centavos).','Para somar ou subtrair: vírgula embaixo de vírgula.','Para comparar: iguale as casas colocando zero (0,5 = 0,50).'],
+    e:[['R$ 3,75 + R$ 1,50','3,75 + 1,50 = 5,25 → R$ 5,25.'],['Qual é maior: 0,7 ou 0,65?','0,70 e 0,65 → 0,70 é maior.']],
+    x:['Achar que 0,65 é maior que 0,7 só porque tem mais algarismos.'],d:'A Maya tinha R$ 10,00 e comprou um esmalte de R$ 4,35. Quanto sobrou?'},
+  medidas:{p:['Lembre as trocas: 1 km = 1.000 m; 1 m = 100 cm; 1 kg = 1.000 g; 1 L = 1.000 mL; 1 h = 60 min.','Da unidade grande para a pequena: multiplique.','Da pequena para a grande: divida.'],
+    e:[['3 m em cm','3 × 100 = 300 cm.'],['2.500 g em kg','2.500 ÷ 1.000 = 2,5 kg.']],x:['Usar 1 m = 10 cm (são 100!).'],d:'Uma garrafa tem 2 L. Quantos copos de 250 mL dá para encher?'},
+  area:{p:['Área = espaço de dentro; perímetro = contorno.','Retângulo: comprimento × largura.','Quadrado: lado × lado.','Escreva a unidade com o “²”: m², cm².'],
+    e:[['Retângulo 6 cm × 4 cm','Área = 24 cm². Perímetro = 20 cm.']],x:['Somar os lados quando a pergunta é a área.'],d:'Um quadrado tem perímetro de 20 cm. Qual é a sua área?'},
+  fracoes_eq:{p:['Para achar uma equivalente, multiplique (ou divida) em cima e embaixo pelo mesmo número.','Mesmo número embaixo: compare os de cima.','Mesmo número em cima: quem tem o MENOR embaixo é maior.','Somar com mesmo número embaixo: some só os de cima.'],
+    e:[['2/3 = ?/12','3 × 4 = 12 → 2 × 4 = 8 → 8/12.'],['1/4 ou 1/6?','1/4 é maior (pizza cortada em menos pedaços).']],x:['Somar os de baixo também: 1/5 + 2/5 NÃO é 3/10.'],d:'A Maya comeu 2/8 da pizza e o James 1/4. Quem comeu mais?'},
+  geometria:{p:['Conte os lados e os vértices das figuras planas.','Nos sólidos: faces (partes planas), arestas (onde duas faces se encontram) e vértices (pontas).','Associe com objetos: dado = cubo; lata = cilindro; bola = esfera; chapéu de festa = cone.'],
+    e:[['Caixa de sapato','Paralelepípedo: 6 faces, 12 arestas, 8 vértices.']],x:['Confundir face com aresta.'],d:'Quantas faces, arestas e vértices tem uma pirâmide de base triangular?'},
+  mult2:{p:['Separe o número de baixo em dezena e unidade (23 = 20 + 3).','Multiplique o número de cima pela unidade.','Multiplique pela dezena (lembre do zero!).','Some os dois resultados.'],
+    e:[['34 × 12','34 × 2 = 68; 34 × 10 = 340; 68 + 340 = 408.']],x:['Esquecer o zero da multiplicação pela dezena.'],d:'Uma caixa tem 24 brigadeiros. Quantos há em 15 caixas?'},
+  acentuacao:{p:['Separe a palavra em sílabas.','Descubra a sílaba mais forte (tônica).','Proparoxítonas (tônica na antepenúltima) sempre têm acento.','O til (~) marca som nasal: mãe, pão, irmã.'],
+    e:[['lâm-pa-da','Tônica: lâm (antepenúltima) → proparoxítona → acento.']],x:['Esquecer o acento em palavras como “música” e “pássaro”.'],d:'Acentue: arvore, sabado, cafe, voce.'},
+  verbos:{p:['Verbo é a palavra que muda com o tempo (ontem, hoje, amanhã).','Presente: acontece agora. Passado: já aconteceu. Futuro: vai acontecer.','Infinitivo é o “nome” do verbo, termina em -ar, -er, -ir: cantar, comer, partir.'],
+    e:[['“Eu canto” (hoje)','Ontem: eu cantei. Amanhã: eu cantarei.']],x:['Confundir “fiz” (passado) com “faço” (presente).'],d:'Escreva a frase “O James brinca no quintal” no passado e no futuro.'},
+  substantivos:{p:['Substantivo dá nome às coisas: pessoas, lugares, animais, objetos, sentimentos.','Próprio (nome específico, com letra maiúscula) × comum.','Coletivo: nome de um grupo.','Grau: diminutivo (-inho, -zinho) e aumentativo (-ão, -zão).'],
+    e:[['cardume','Coletivo de peixes.']],x:['Escrever nome próprio com letra minúscula.'],d:'Diga o coletivo de: estrelas, cães, músicos.'},
+  concordancia:{p:['Veja se o nome está no singular ou no plural, no masculino ou no feminino.','O artigo e o adjetivo seguem o nome.','O verbo segue quem faz a ação: “eles cantam”, “ela canta”.'],
+    e:[['“O menino e a menina ___ (chegar).”','Dois sujeitos → plural: chegaram.']],x:['Deixar o adjetivo no singular: “blusas novo”.'],d:'Passe para o plural: “O pássaro azul cantou na árvore.”'},
+  generos:{p:['Leia o texto e pense: para que ele serve?','Veja as pistas: “Ingredientes” (receita), “Era uma vez” (conto), moral no final (fábula), data e saudação (carta).'],
+    e:[['“Querida vovó, …”','Começo de carta.']],x:['Confundir bilhete (curto, recado) com carta (mais longa, com data e saudação).'],d:'Escreva um bilhete para a mamãe avisando onde você está.'}
+});
+Object.assign(DET2.jaquinho, {
+  inteiros:{j:'Pense em dinheiro: positivo é ter, negativo é dever. Dever 5 e ganhar 8 → fica com 3. Dever 5 e dever mais 3 → deve 8.',e:[['(−5) + (−3)','Deve 5, deve mais 3: deve 8 → −8.']],r:'números inteiros regra de sinais'},
+  equacoes:{j:'Faça o caminho de volta: se multiplicaram por 3 e somaram 5, desfaça de trás para frente (tira 5, depois divide por 3).',e:[['3x + 5 = 26','26 − 5 = 21; 21 ÷ 3 = 7.']],r:'equação do primeiro grau'},
+  proporcao:{j:'Ache o valor de UM primeiro (o preço de 1 caderno, o trabalho de 1 pedreiro). Depois é só multiplicar ou dividir.',e:[['4 pedreiros, 10 dias; 5 pedreiros?','1 pedreiro faria em 40 dias; 5 pedreiros: 40 ÷ 5 = 8 dias.']],r:'regra de três simples direta e inversa'},
+  juros:{j:'Pense em 10%: é só tirar um zero (ou andar a vírgula uma casa). 20% = 2 × 10%; 5% = metade de 10%.',e:[['15% de 240','10% = 24; 5% = 12; 15% = 36.']],r:'juros simples porcentagem'},
+  angulos:{j:'Desenhe! Um canto de folha é 90°; uma reta é 180°; uma volta inteira é 360°. Veja quanto “falta” para completar.',e:[['Complemento de 35°','Falta para 90°: 55°.']],r:'ângulos complementares suplementares opostos pelo vértice'},
+  estatistica:{j:'A média é o valor que cada um teria se todos dividissem igualmente o total.',e:[['Média de 5, 7 e 9','Total 21 dividido igualmente por 3: 7 para cada.']],r:'média aritmética probabilidade'},
+  circunferencia:{j:'A volta de uma roda é um pouco mais que 3 diâmetros (3,14 vezes). Para os polígonos, divida em triângulos a partir de um vértice: são n − 2 triângulos de 180°.',e:[['Pentágono','3 triângulos × 180° = 540°.']],r:'comprimento da circunferência soma dos ângulos internos'},
+  sujeito:{j:'Transforme a frase numa pergunta para o verbo: “Quem tocou?”. A resposta é o sujeito. Se ninguém pode responder (choveu, fez frio, há livros), é oração sem sujeito.',e:[['“Há muitas flores na loja.”','Haver = existir → oração sem sujeito.']],r:'tipos de sujeito'},
+  complementos:{j:'Pense no verbo como alguém que precisa de ajuda: “comprar” precisa de “o quê”; “gostar” precisa de “de quê”; “dormir” não precisa de nada.',e:[['“Assisti ao filme.”','Assistir (ver) pede preposição “a”: objeto indireto.']],r:'transitividade verbal objeto direto e indireto'},
+  pronomes:{j:'Faça o teste da troca: troque o nome pelo pronome e veja se a frase continua com sentido.',e:[['“Vi o Daniel.”','Vi-o. (o = o Daniel)']],r:'classificação dos pronomes'},
+  modos:{j:'Indicativo = “eu tenho certeza”. Subjuntivo = “talvez / se / que”. Imperativo = “faça!”.',e:[['“Talvez eu vá.”','Dúvida → subjuntivo.']],r:'modos verbais subjuntivo'},
+  denotacao:{j:'Imagine a frase ao pé da letra, como num desenho. Se o desenho fica absurdo (“chover canivetes”), é conotação.',e:[['“Choveu canivetes.”','Ninguém viu canivetes caindo: sentido figurado (choveu muito).']],r:'denotação e conotação'},
+  generos:{j:'Pergunte “dá para provar?”. Se dá, é fato. Se é gosto ou julgamento, é opinião.',e:[['“O time ganhou por 2 a 0.”','Fato.']],r:'gêneros textuais fato e opinião'}
+});
+Object.assign(DET2.maia, {
+  decimais:{j:'Pense sempre em dinheiro: 0,5 é 50 centavos; 0,05 é 5 centavos. Assim fica fácil comparar.',e:[['0,5 ou 0,05?','50 centavos é mais que 5 centavos: 0,5.']],r:'números decimais'},
+  medidas:{j:'Use objetos: uma régua tem 30 cm; uma porta tem uns 2 m; uma garrafa grande tem 2 L; um pacote de açúcar tem 1 kg.',e:[['Meio quilo','500 g.']],r:'unidades de medida'},
+  area:{j:'Desenhe quadradinhos dentro da figura e conte. Fileiras × colunas = área.',e:[['3 fileiras de 5 quadradinhos','3 × 5 = 15.']],r:'área e perímetro'},
+  fracoes_eq:{j:'Desenhe duas barras do mesmo tamanho e pinte as frações. Dá para ver quem é maior ou se são iguais.',e:[['1/2 e 3/6','Pintam o mesmo tanto: são equivalentes.']],r:'frações equivalentes'},
+  geometria:{j:'Procure as formas em casa: a caixa de brigadeiro, a lata de leite condensado, a bola do James.',e:[['Lata','Cilindro.']],r:'sólidos geométricos'},
+  mult2:{j:'Multiplique em pedaços: 25 × 12 = 25 × 10 + 25 × 2 = 250 + 50 = 300.',e:[['15 × 13','150 + 45 = 195.']],r:'multiplicação por dois algarismos'},
+  acentuacao:{j:'Fale a palavra “cantando” e bata palma na sílaba mais forte.',e:[['pás-sa-ro','A palma forte é no “pás”: leva acento.']],r:'acentuação proparoxítonas'},
+  verbos:{j:'Coloque “ontem”, “hoje” ou “amanhã” na frente e veja qual combina.',e:[['“… eu comi”','“Ontem eu comi”: passado.']],r:'tempos verbais'},
+  substantivos:{j:'Se dá para colocar “o” ou “a” na frente, é substantivo.',e:[['“o amor”','Substantivo (nome de sentimento).']],r:'substantivo próprio comum coletivo'},
+  concordancia:{j:'Leia em voz alta: “as meninas bonita” soa estranho, né? Então falta o S.',e:[['“os brigadeiro gostoso”','O certo: os brigadeiros gostosos.']],r:'concordância nominal e verbal'},
+  generos:{j:'Cada texto é como uma roupa para uma ocasião: receita é para cozinhar, convite é para chamar para a festa.',e:[['Convite','Tem data, hora e lugar.']],r:'gêneros textuais'}
+});
+
+/* Textos e questões de Português da Bolsa 2028 (só entram com a chave “Bolsa 2028” ligada) */
+Object.assign(TX, {
+  j28a:'Você já reparou que as abelhas visitam as flores uma por uma? Ao pousar para beber o néctar, elas carregam no corpo grãos de pólen, que levam de uma flor para outra. Esse transporte, chamado polinização, permite que as plantas formem frutos e sementes. Segundo pesquisadores, a maior parte das plantas cultivadas para a nossa alimentação depende, em alguma medida, de animais polinizadores. Por isso, o uso exagerado de agrotóxicos, que mata abelhas, preocupa agricultores do mundo todo. Proteger as abelhas, portanto, é também proteger o nosso prato.',
+  j28b:'Muita gente acha que limitar o celular na escola é exagero. Eu penso diferente. No intervalo, em vez de conversar, jogar bola ou simplesmente rir com os amigos, muitos alunos ficam de cabeça baixa, olhando a tela. Pesquisas feitas em escolas mostram que, sem o aparelho por perto, os estudantes prestam mais atenção às aulas. É claro que a tecnologia é útil, mas cada coisa tem sua hora. A escola deveria ser o lugar do encontro, e não da distração.',
+  m28a:'JUQUIÁ — Na manhã do último sábado, a escola municipal da cidade fez uma feira de ciências. Os alunos do 4º ano apresentaram um vulcão de bicarbonato que "explodia" espuma colorida. Mais de 200 pessoas visitaram a feira. Segundo a diretora, a próxima feira já está marcada para setembro.',
+  m28b:'Durante o verão, a formiga trabalhava sem parar, carregando folhas e grãos para o formigueiro. A cigarra, enquanto isso, passava os dias cantando debaixo de uma árvore. — Por que você não descansa um pouco? — perguntava a cigarra. Quando o inverno chegou, a cigarra ficou sem comida e foi bater à porta da formiga. A formiga a recebeu, mas avisou: — No próximo verão, cante e trabalhe também.'
+});
+const PTX28 = {
+  jaquinho: {
+    interpretacao:[
+      ['Qual é o assunto principal do texto?',['A importância da polinização feita pelas abelhas','A produção de mel nas fazendas','Como montar uma horta em casa','A vida das formigas'],'O texto explica a polinização e por que proteger as abelhas importa para a alimentação.','j28a'],
+      ['No texto, “polinização” é…',['o transporte de pólen de uma flor para outra','a produção de néctar','o uso de agrotóxicos','a colheita dos frutos'],'“Esse transporte, chamado polinização…” retoma o transporte de pólen entre flores.','j28a'],
+      ['A palavra “portanto”, na última frase, indica…',['uma conclusão','uma oposição','uma dúvida','um tempo'],'“Portanto” fecha o raciocínio: é uma conclusão.','j28a'],
+      ['O texto pertence a qual gênero?',['Divulgação científica','Fábula','Poema','Receita'],'Explica um fenômeno da ciência com linguagem acessível ao público.','j28a'],
+      ['Qual é o gênero do texto?',['Artigo de opinião','Notícia','Fábula','Receita'],'O autor defende um ponto de vista (“Eu penso diferente”) com argumentos.','j28b'],
+      ['Qual é a posição do autor?',['É a favor de limitar o celular na escola','É contra qualquer tecnologia','Acha que o celular melhora o recreio','Não tem opinião sobre o assunto'],'Ele diz que a escola deveria ser lugar do encontro, e não da distração, e reconhece que a tecnologia é útil.','j28b'],
+      ['Qual trecho é um argumento baseado em pesquisa?',['“Pesquisas feitas em escolas mostram que… os estudantes prestam mais atenção”','“Eu penso diferente”','“cada coisa tem sua hora”','“A escola deveria ser o lugar do encontro”'],'Apoiar-se em pesquisas é um argumento de comprovação; os outros trechos são opinião.','j28b'],
+      ['Em “a tecnologia é útil, mas cada coisa tem sua hora”, a palavra “mas” indica…',['oposição','adição','conclusão','causa'],'“Mas” é conjunção adversativa: opõe as duas ideias.','j28b']],
+    sujeito:[
+      ['Em “Os alunos do Etapa estudaram muito”, qual é o sujeito?',['Os alunos do Etapa','estudaram muito','muito','do Etapa'],'Quem estudou? Os alunos do Etapa.'],
+      ['Em “Choveu muito em Juquiá”, o sujeito é…',['inexistente: oração sem sujeito','simples','oculto','composto'],'Verbos que indicam fenômenos da natureza (chover, ventar) não têm sujeito.'],
+      ['Em “Estudamos para a prova”, o sujeito é…',['oculto (nós)','indeterminado','simples: “a prova”','inexistente'],'A terminação “-mos” mostra que o sujeito é “nós”, mesmo sem aparecer.'],
+      ['Em “O Jaquinho e o Daniel brincaram no sítio”, o sujeito é…',['composto','simples','oculto','indeterminado'],'Dois núcleos (Jaquinho e Daniel): sujeito composto.'],
+      ['Em “Roubaram a bicicleta do vizinho”, o sujeito é…',['indeterminado','oculto (eles)','simples','inexistente'],'Verbo na 3ª pessoa do plural sem dizer quem fez: não dá para saber → indeterminado.'],
+      ['Em “Há muitos livros na estante”, o sujeito é…',['inexistente: oração sem sujeito','simples: “muitos livros”','oculto','composto'],'“Haver” no sentido de existir é impessoal: a oração não tem sujeito.'],
+      ['Em “Precisa-se de professores”, o sujeito é…',['indeterminado','simples: “professores”','oculto','inexistente'],'Verbo + “se” + preposição (“de”): sujeito indeterminado.'],
+      ['Qual é o núcleo do sujeito em “A irmã caçula do Jaquinho chegou”?',['irmã','caçula','Jaquinho','A'],'O núcleo é a palavra principal do sujeito: “irmã”.'],
+      ['Em “Fazia muito calor ontem”, a oração…',['não tem sujeito','tem sujeito simples: “calor”','tem sujeito oculto','tem sujeito indeterminado'],'“Fazer” indicando clima ou tempo é impessoal: oração sem sujeito.'],
+      ['Em “Chegaram as encomendas da loja”, o sujeito é…',['“as encomendas da loja”','“Chegaram”','“da loja”','inexistente'],'O sujeito veio depois do verbo: o que chegou? As encomendas da loja.'],
+      ['Qual é o predicado em “A plateia aplaudiu o violinista”?',['aplaudiu o violinista','A plateia','o violinista','aplaudiu'],'Predicado é tudo o que se diz do sujeito: “aplaudiu o violinista”.'],
+      ['“A Maya está feliz.” O predicado é…',['nominal','verbal','inexistente','composto'],'“Está” é verbo de ligação; o centro é a característica “feliz”: predicado nominal.'],
+      ['“O James correu pela casa.” O predicado é…',['verbal','nominal','inexistente','de ligação'],'O centro é uma ação (“correu”): predicado verbal.'],
+      ['Em “Faz dois anos que ele toca violino”, o verbo “faz”…',['não tem sujeito (indica tempo passado)','tem como sujeito “dois anos”','tem como sujeito “ele”','tem como sujeito “violino”'],'“Fazer” indicando tempo decorrido é impessoal e fica no singular: “faz dois anos”.']],
+    complementos:[
+      ['“O bebê dormiu.” O verbo “dormiu” é…',['intransitivo','transitivo direto','transitivo indireto','de ligação'],'Tem sentido completo, não precisa de complemento.'],
+      ['Em “O Jaquinho comprou cordas novas”, “cordas novas” é…',['objeto direto','objeto indireto','sujeito','predicativo'],'Comprou o quê? Cordas novas, sem preposição: objeto direto.'],
+      ['Em “Eu gosto de matemática”, “de matemática” é…',['objeto indireto','objeto direto','sujeito','predicativo'],'Gosta de quê? Com preposição “de”: objeto indireto.'],
+      ['“A Maya parece cansada.” O verbo “parece” é…',['de ligação','transitivo direto','intransitivo','transitivo indireto'],'Liga o sujeito a um estado (“cansada”).'],
+      ['Em “Obedeça aos seus pais”, “aos seus pais” é…',['objeto indireto','objeto direto','sujeito','predicativo'],'Obedecer pede a preposição “a”: objeto indireto.'],
+      ['“O professor entregou as provas aos alunos.” O verbo é…',['transitivo direto e indireto','intransitivo','de ligação','só transitivo indireto'],'Entregou o quê (as provas = OD) a quem (aos alunos = OI).'],
+      ['Em “O céu está azul”, “azul” é…',['predicativo do sujeito','objeto direto','sujeito','objeto indireto'],'Característica do sujeito ligada pelo verbo “está”.'],
+      ['Qual frase tem objeto direto?',['O Daniel quebrou o vaso.','O Daniel chegou cedo.','O Daniel precisa de ajuda.','O Daniel ficou triste.'],'Quebrou o quê? O vaso (sem preposição).'],
+      ['Qual frase tem verbo intransitivo?',['Os pássaros voaram.','Os pássaros comeram as sementes.','Os pássaros gostam de frutas.','Os pássaros parecem felizes.'],'“Voaram” tem sentido completo.'],
+      ['Em “Ela confia em você”, “em você” é…',['objeto indireto','objeto direto','sujeito','predicativo'],'Confia em quem? Com preposição “em”: objeto indireto.'],
+      ['Em “Encontrei-o na escola”, o pronome “o” é…',['objeto direto','objeto indireto','sujeito','artigo'],'Os pronomes o, a, os, as funcionam como objeto direto.'],
+      ['Em “Entreguei-lhe o bilhete”, o pronome “lhe” é…',['objeto indireto','objeto direto','sujeito','artigo'],'“Lhe” = “a ele / a ela”: objeto indireto.']],
+    pronomes:[
+      ['Em “Este livro aqui na minha mão é ótimo”, “Este” é pronome…',['demonstrativo','possessivo','pessoal','indefinido'],'Mostra a posição do objeto (perto de quem fala).'],
+      ['Em “Ninguém faltou à aula”, “Ninguém” é pronome…',['indefinido','pessoal','demonstrativo','relativo'],'Refere-se a pessoas de modo vago: indefinido.'],
+      ['Em “O violino que ganhei é antigo”, “que” é…',['pronome relativo','conjunção','pronome indefinido','pronome possessivo'],'Retoma “o violino” (= o qual): pronome relativo.'],
+      ['Complete na norma-padrão: “Isso é para ___ fazer.”',['eu','mim','me','comigo'],'Antes de verbo no infinitivo, quem faz a ação é “eu”: para eu fazer.'],
+      ['Complete na norma-padrão: “Entre ___ e você não há segredos.”',['mim','eu','me','comigo'],'Depois de preposição (entre), usa-se “mim”.'],
+      ['Em “Nossa escola é grande”, “Nossa” é pronome…',['possessivo','demonstrativo','pessoal','indefinido'],'Indica posse: possessivo.'],
+      ['Qual frase segue a norma-padrão?',['Eu o vi ontem.','Eu vi ele ontem.','Eu lhe vi ontem.','Eu vi-lhe ontem.'],'Objeto direto masculino: “o”. “Vi ele” é coloquial; “lhe” é objeto indireto.'],
+      ['Como substituir “o Daniel” em “Chamei o Daniel”, na norma-padrão?',['Chamei-o.','Chamei-lhe.','Chamei ele.','Chamei-se.'],'“Chamar alguém” pede objeto direto: “o”.'],
+      ['Em “Aquela casa lá no alto é da vovó”, “Aquela” indica algo…',['longe de quem fala e de quem ouve','perto de quem fala','perto de quem ouve','que ainda vai ser dito'],'Aquele/aquela: distante dos dois.'],
+      ['Em “Alguém deixou a porta aberta”, “Alguém” é…',['pronome indefinido','pronome pessoal','substantivo','pronome relativo'],'Indica uma pessoa não identificada: indefinido.'],
+      ['Em “A cidade onde nasci é Juquiá”, “onde” é…',['pronome relativo','advérbio de tempo','pronome possessivo','conjunção'],'Retoma “a cidade” (= na qual): pronome relativo de lugar.'],
+      ['Que pronome de tratamento se usa para um juiz ou prefeito?',['Vossa Excelência','Vossa Santidade','Vossa Majestade','Vossa Alteza'],'Autoridades como juízes, prefeitos e governadores: Vossa Excelência.'],
+      ['Qual frase segue a norma-padrão?',['Empresta-me o lápis?','Me empresta o lápis?','Empresta-lhe o lápis?','Empresta-o lápis?'],'Na norma-padrão, não se começa a frase com pronome oblíquo.'],
+      ['Em “Nós vamos ao recital”, “Nós” é pronome…',['pessoal do caso reto','possessivo','oblíquo','indefinido'],'Eu, tu, ele, nós, vós, eles: pessoais do caso reto (funcionam como sujeito).']],
+    modos:[
+      ['Em “Se eu estudasse mais, tiraria 10”, “estudasse” está no modo…',['subjuntivo','indicativo','imperativo','infinitivo'],'Expressa uma condição (com “se”): subjuntivo.'],
+      ['“Feche a janela, por favor.” O verbo está no modo…',['imperativo','indicativo','subjuntivo','gerúndio'],'É um pedido: imperativo.'],
+      ['“Eu toco violino todos os dias.” O verbo está no modo…',['indicativo','subjuntivo','imperativo','particípio'],'Um fato, uma certeza: indicativo.'],
+      ['Complete: “Espero que você ___ amanhã.” (vir)',['venha','vem','vinha','virá'],'Depois de “espero que”: presente do subjuntivo → venha.'],
+      ['Complete: “Quando eu ___ tempo, vou te visitar.” (ter)',['tiver','ter','tenho','tinha'],'Futuro do subjuntivo de ter: quando eu tiver.'],
+      ['Complete: “Se nós ___ mais cedo, pegaríamos o ônibus.” (sair)',['saíssemos','sairmos','saímos','sairemos'],'Com “pegaríamos”, usa-se o pretérito imperfeito do subjuntivo: saíssemos.'],
+      ['Complete: “É importante que todos ___ a regra.” (saber)',['saibam','sabem','saberão','sabiam'],'Depois de “é importante que”: presente do subjuntivo → saibam.'],
+      ['Complete: “Talvez ele ___ a verdade.” (dizer)',['diga','diz','dizia','dirá'],'“Talvez” pede subjuntivo: diga.'],
+      ['Qual frase tem verbo no imperativo?',['Estude para a prova!','Ele estudou para a prova.','Se ele estudasse para a prova…','Ele estudará para a prova.'],'Ordem ou conselho: imperativo.'],
+      ['Complete: “Quando você ___ o casaco, me avise.” (pôr)',['puser','pôr','por','pôs'],'Futuro do subjuntivo de pôr: quando você puser.'],
+      ['“Ontem nós fizemos o trabalho.” O verbo está no…',['pretérito perfeito do indicativo','presente do subjuntivo','futuro do indicativo','imperativo'],'Ação concluída no passado, com certeza: pretérito perfeito do indicativo.'],
+      ['Complete: “Se você ___ o Daniel, mande um abraço.” (ver)',['vir','ver','visse','vê'],'Futuro do subjuntivo de ver é “vir”: se você vir o Daniel.']],
+    denotacao:[
+      ['Em qual frase “doce” está no sentido conotativo (figurado)?',['Ela tem um jeito doce de falar.','O bolo está muito doce.','O doce de leite acabou.','Comprei um doce na padaria.'],'“Jeito doce” = jeito carinhoso, gentil: sentido figurado.'],
+      ['Em qual frase a palavra “pedra” está no sentido denotativo (literal)?',['A pedra rolou do morro.','Ele tem um coração de pedra.','Aquela prova foi uma pedra no sapato.','Ficou como pedra, sem reagir.'],'Só na primeira a pedra é uma pedra de verdade.'],
+      ['“Ele é uma raposa nos negócios” quer dizer que ele é…',['esperto, astuto','um animal','peludo','dono de fazenda'],'Conotação: a raposa é símbolo de esperteza.'],
+      ['“Estou morrendo de fome” é…',['conotação: exagero para dizer que a fome é grande','denotação: a pessoa está morrendo','denotação: falta comida no país','uma frase sem sentido'],'Sentido figurado (hipérbole).'],
+      ['“O gelo derreteu no copo” está em sentido…',['denotativo','conotativo','irônico','metafórico'],'Literal, do dicionário.'],
+      ['“A notícia caiu como uma bomba” está em sentido…',['conotativo','denotativo','técnico','científico'],'Ninguém jogou uma bomba: sentido figurado (causou grande impacto).'],
+      ['Em notícias e textos científicos, predomina a linguagem…',['denotativa (literal e objetiva)','conotativa (figurada)','poética','humorística'],'Textos informativos buscam precisão: linguagem denotativa.'],
+      ['“Ela tem mão boa para plantas” significa que ela…',['é boa em cuidar de plantas','tem mãos bonitas','usa luvas de jardinagem','vende plantas'],'Sentido figurado de “mão boa”: habilidade.'],
+      ['Em qual frase “quebrar” está no sentido conotativo?',['A empresa quebrou depois da crise.','O copo quebrou no chão.','O Daniel quebrou o vaso.','A corda do violino quebrou.'],'Empresa não se parte em pedaços: “quebrou” = faliu.'],
+      ['“Abriu as portas do coração para o novo amigo” está em sentido…',['conotativo','denotativo','técnico','literal'],'Coração não tem portas: sentido figurado (passou a gostar dele).']],
+    generos:[
+      ['“A temperatura em São Paulo chegou a 35 °C nesta terça-feira, segundo o Inmet.” Isso é…',['fato','opinião','ficção','hipérbole'],'Pode ser comprovado pela medição: fato.'],
+      ['“Esse calor é insuportável e a cidade deveria ter mais árvores.” Isso é…',['opinião','fato','dado científico','notícia'],'“Insuportável” e “deveria” são julgamentos: opinião.'],
+      ['Texto que defende um ponto de vista com argumentos é o…',['artigo de opinião','notícia','receita','verbete de dicionário'],'O artigo de opinião argumenta para convencer.'],
+      ['Texto que explica um assunto de ciência para o público em geral é o de…',['divulgação científica','crônica','fábula','carta pessoal'],'Divulgação científica: ciência com linguagem acessível.'],
+      ['Texto curto sobre um fato do cotidiano, com leveza e às vezes humor, publicado em jornal ou revista:',['crônica','notícia','bula de remédio','manual de instruções'],'Crônica: olhar pessoal sobre o dia a dia.'],
+      ['Numa notícia, o primeiro parágrafo (lide) costuma responder…',['o quê, quem, quando, onde, como e por quê','só a opinião do jornalista','a moral da história','os ingredientes e o modo de preparo'],'O lide resume as informações principais do fato.'],
+      ['A manchete de uma notícia serve para…',['chamar a atenção e resumir o fato principal','contar o final da história','dar a opinião do leitor','listar as fontes consultadas'],'É o título da notícia.'],
+      ['Qual destas frases é uma opinião?',['O filme é o melhor do ano.','O filme estreou na quinta-feira.','O filme tem duas horas de duração.','O filme foi gravado no Brasil.'],'“O melhor” é julgamento pessoal.'],
+      ['A reportagem é diferente da notícia porque…',['aprofunda o assunto, com mais dados, entrevistas e análise','é sempre inventada','não tem título','é escrita em versos'],'A reportagem investiga e aprofunda; a notícia relata o fato de forma mais breve.'],
+      ['Palavras como “infelizmente”, “absurdo” e “deveria” indicam…',['opinião de quem escreve','fato comprovado','dado estatístico','linguagem científica'],'São marcas de avaliação pessoal.'],
+      ['Gênero com animais que falam e uma moral no final:',['fábula','notícia','artigo de opinião','reportagem'],'A fábula ensina uma lição (moral).'],
+      ['Na “carta do leitor”…',['o leitor opina sobre algo publicado pelo jornal ou revista','o jornalista dá a notícia do dia','um cientista explica a pesquisa','o autor conta um conto de fadas'],'É o espaço de opinião dos leitores.']]
+  },
+  maia: {
+    interpretacao:[
+      ['Que tipo de texto é este?',['Notícia','Fábula','Receita','Poema'],'Conta um fato real, com lugar (Juquiá) e data, como no jornal.','m28a'],
+      ['Quando aconteceu a feira de ciências?',['Na manhã do último sábado','Em setembro','À noite','No domingo'],'“Na manhã do último sábado…” (setembro é a PRÓXIMA feira).','m28a'],
+      ['Quantas pessoas visitaram a feira?',['Mais de 200','Menos de 100','Exatamente 50','Ninguém'],'“Mais de 200 pessoas visitaram a feira.”','m28a'],
+      ['Por que a palavra “explodia” está entre aspas no texto?',['Porque não era uma explosão de verdade','Porque é o nome da escola','Porque é uma pergunta','Porque está escrita errado'],'As aspas mostram que a palavra foi usada de um jeito especial: o vulcão só soltava espuma.','m28a'],
+      ['Qual é a lição (moral) da história?',['É importante se preparar para o futuro','Cantar é proibido','O inverno é quente','Formigas não gostam de música'],'A cigarra não guardou comida e passou aperto no inverno.','m28b'],
+      ['Quem são as personagens da história?',['A formiga e a cigarra','O leão e o rato','A Maya e o James','A coruja e o gato'],'A formiga trabalha e a cigarra canta.','m28b'],
+      ['O que a cigarra fazia durante o verão?',['Cantava debaixo de uma árvore','Carregava folhas','Dormia no formigueiro','Plantava sementes'],'“…passava os dias cantando debaixo de uma árvore.”','m28b'],
+      ['Que tipo de texto é este?',['Fábula','Notícia','Receita','Bilhete'],'Animais que falam e uma lição no final: fábula.','m28b']],
+    acentuacao:[
+      ['Qual palavra está acentuada do jeito certo?',['lâmpada','lampada','lampáda','lâmpadá'],'LÂM-pa-da é proparoxítona: toda proparoxítona tem acento.'],
+      ['Qual palavra está acentuada do jeito certo?',['sábado','sabado','sabádo','sabadô'],'SÁ-ba-do: proparoxítona, leva acento.'],
+      ['Qual palavra está acentuada do jeito certo?',['café','cafe','cáfe','cafê'],'ca-FÉ: a sílaba forte é a última e termina em “e”: leva acento agudo.'],
+      ['Qual palavra está acentuada do jeito certo?',['você','voce','vóce','vocé'],'vo-CÊ: termina em “e” com som fechado: acento circunflexo.'],
+      ['Qual palavra está acentuada do jeito certo?',['pássaro','passaro','passáro','pássáro'],'PÁS-sa-ro: proparoxítona, leva acento.'],
+      ['Qual palavra está acentuada do jeito certo?',['jacaré','jacare','jácare','jacarê'],'ja-ca-RÉ: termina em “e” aberto e a sílaba forte é a última.'],
+      ['Em “mãe”, o til (~) indica…',['som anasalado (pelo nariz)','sílaba fraca','pergunta','plural'],'O til deixa o som nasal: mãe, pão, irmã.'],
+      ['Qual é a sílaba mais forte de “música”?',['mú','si','ca','Nenhuma'],'MÚ-si-ca: a primeira, por isso o acento está nela.'],
+      ['Qual palavra está acentuada do jeito certo?',['árvore','arvore','arvóre','árvoré'],'ÁR-vo-re: proparoxítona, leva acento.'],
+      ['Em “ônibus”, o acento é…',['circunflexo (^)','agudo (´)','til (~)','grave (`)'],'Ô com chapeuzinho: acento circunflexo.'],
+      ['Qual palavra está acentuada do jeito certo?',['sofá','sofa','sófa','sofâ'],'so-FÁ: a sílaba forte é a última e termina em “a”.'],
+      ['Qual palavra está escrita do jeito certo?',['mamão','mamao','mamãó','mámao'],'ma-MÃO: o til marca o som nasal do “ão”.']],
+    verbos:[
+      ['“Ontem a Maya tocou órgão.” O verbo está no…',['passado','presente','futuro','não tem verbo'],'“Ontem… tocou”: já aconteceu.'],
+      ['“Amanhã nós viajaremos para Juquiá.” O verbo está no…',['futuro','passado','presente','não tem verbo'],'“Viajaremos”: vai acontecer.'],
+      ['“O James dorme cedo.” O verbo está no…',['presente','passado','futuro','não tem verbo'],'“Dorme”: acontece agora/sempre.'],
+      ['Qual é o verbo em “A menina pulou a corda”?',['pulou','menina','corda','A'],'“Pulou” é a ação.'],
+      ['Complete no passado: “Ontem eu ___ um bolo.” (fazer)',['fiz','faço','farei','fazer'],'Passado de “eu faço” é “eu fiz”.'],
+      ['Complete no futuro: “Amanhã nós ___ cedo.” (acordar)',['acordaremos','acordamos','acordávamos','acordar'],'Futuro: acordaremos.'],
+      ['Qual é o nome do verbo (infinitivo) de “cantou”?',['cantar','canta','cantando','cantei'],'O infinitivo termina em -ar, -er ou -ir: cantar.'],
+      ['Qual frase tem o verbo no presente?',['A Maya come brigadeiro.','A Maya comeu brigadeiro.','A Maya comerá brigadeiro.','A Maya comia brigadeiro.'],'“Come”: presente.'],
+      ['Complete: “Eles ___ ao parque ontem.” (ir)',['foram','vão','irão','ir'],'Passado de “eles vão” é “eles foram”.'],
+      ['“Choveu muito.” O verbo indica…',['um fenômeno da natureza','a ação de uma pessoa','um sentimento','o nome de uma coisa'],'Chover, ventar, trovejar: fenômenos da natureza.'],
+      ['Complete no passado: “Nós ___ felizes no recital.” (estar)',['estávamos','estamos','estaremos','estar'],'Passado: estávamos.'],
+      ['Qual destas palavras é um verbo?',['correr','rápido','bonito','cadeira'],'“Correr” é ação (termina em -er).']],
+    substantivos:[
+      ['Qual destas palavras é um substantivo próprio?',['Juquiá','cidade','rio','escola'],'Nome específico de um lugar, com letra maiúscula.'],
+      ['Qual é o coletivo de abelhas?',['enxame','cardume','alcateia','rebanho'],'Enxame = grupo de abelhas.'],
+      ['Qual é o coletivo de peixes?',['cardume','enxame','matilha','bando'],'Cardume = grupo de peixes.'],
+      ['Qual é o coletivo de lobos?',['alcateia','cardume','enxame','rebanho'],'Alcateia = grupo de lobos.'],
+      ['Qual é o aumentativo de “casa”?',['casarão','casinha','casas','caseiro'],'Casarão é uma casa grande.'],
+      ['Qual é o diminutivo de “flor”?',['florzinha','florão','flores','florido'],'Diminutivo: -zinha.'],
+      ['Qual é o feminino de “ator”?',['atriz','atora','atoa','atriza'],'Ator → atriz.'],
+      ['Qual é o feminino de “cavalo”?',['égua','cavala','cavalinha','potra'],'Cavalo → égua (palavra diferente).'],
+      ['Qual frase está escrita do jeito certo?',['A Maya mora em Juquiá.','A maya mora em juquiá.','a Maya mora em juquiá.','A maya mora em Juquiá.'],'Começo de frase e nomes próprios com letra maiúscula.'],
+      ['Em “A alegria tomou conta da festa”, “alegria” é…',['substantivo (nome de um sentimento)','verbo','adjetivo','artigo'],'Dá nome a um sentimento: substantivo.'],
+      ['Qual é o coletivo de ovelhas?',['rebanho','cardume','enxame','constelação'],'Rebanho = grupo de ovelhas ou gado.'],
+      ['Qual é o masculino de “rainha”?',['rei','reino','rainho','príncipe'],'Rainha → rei.']],
+    concordancia:[
+      ['Complete: “As meninas ___ felizes.”',['estavam','estava','estou','estive'],'“As meninas” é plural: estavam.'],
+      ['Complete: “Os brigadeiros estão ___.”',['gostosos','gostoso','gostosa','gostosas'],'Brigadeiros: masculino e plural → gostosos.'],
+      ['Qual frase está certa?',['Os pássaros cantam.','Os pássaros canta.','O pássaro cantam.','Os pássaro cantam.'],'Tudo no plural: os pássaros cantam.'],
+      ['Complete: “___ flores murcharam.”',['As','A','Os','O'],'Flores: feminino e plural → as.'],
+      ['Complete: “A Maya e a mamãe ___ um reels.”',['gravaram','gravou','grava','gravei'],'Duas pessoas: verbo no plural.'],
+      ['Complete: “Comprei duas blusas ___.”',['novas','nova','novos','novo'],'Blusas: feminino e plural → novas.'],
+      ['Qual frase está certa?',['Nós fomos ao recital.','Nós foi ao recital.','Nós fui ao recital.','Nós vai ao recital.'],'Com “nós”: fomos.'],
+      ['Complete: “O papai e o James ___ dormindo.”',['estão','está','estou','estamos'],'Dois sujeitos: plural → estão.'],
+      ['Complete: “Eles ___ brigadeiro.” (comer, presente)',['comem','come','como','comemos'],'Eles comem.'],
+      ['Qual é o plural certo de “o lápis azul”?',['os lápis azuis','os lápis azul','os lápises azuis','o lápis azuis'],'“Lápis” não muda; “azul” vira “azuis”.'],
+      ['Complete: “Meus amigos ___ ontem.”',['chegaram','chegou','chego','chegarei'],'Amigos: plural e passado → chegaram.'],
+      ['Complete: “A blusa e a saia são ___.”',['bonitas','bonita','bonitos','bonito'],'Duas coisas femininas: bonitas.']],
+    generos:[
+      ['“Vovó, fui à escola e volto às 5. Beijos, Maya.” Esse texto é um…',['bilhete','receita','notícia','poema'],'Recado curto: bilhete.'],
+      ['Um texto com “Ingredientes” e “Modo de preparo” é uma…',['receita','carta','fábula','notícia'],'Receita ensina a preparar algo.'],
+      ['História com animais que falam e uma lição no final é uma…',['fábula','notícia','receita','bilhete'],'Fábula tem moral.'],
+      ['Texto que conta um fato real que aconteceu, publicado em jornal, é uma…',['notícia','fábula','poesia','receita'],'Notícia informa fatos.'],
+      ['Texto escrito em versos, muitas vezes com rimas, é um…',['poema','bilhete','manual','anúncio'],'Poema tem versos e estrofes.'],
+      ['Um convite de aniversário precisa ter…',['data, horário e local da festa','a moral da história','os ingredientes do bolo','rimas'],'Sem data, hora e lugar, ninguém chega na festa!'],
+      ['Uma carta pessoal costuma começar com…',['local, data e saudação (“Querida vovó,”)','a manchete','os ingredientes','“Era uma vez”'],'Carta tem local, data, saudação, mensagem e despedida.'],
+      ['“Era uma vez…” é o começo típico de…',['contos de fadas','notícias','receitas','bilhetes'],'Começo clássico dos contos.'],
+      ['Um texto que ensina a montar um brinquedo passo a passo é um…',['manual de instruções','fábula','poema','notícia'],'Manual de instruções: passo a passo.'],
+      ['Para que serve um anúncio (propaganda)?',['Para convencer as pessoas a comprar ou fazer algo','Para contar uma história com moral','Para ensinar uma receita','Para dar uma notícia'],'O anúncio quer convencer.']]
+  }
+};
+
 const DIAS_SEM=['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
 SKILLS.maia.raciocinio={nome:'Raciocínio lógico',mat:true};
 SKILLS.jaquinho.raciocinio={nome:'Raciocínio lógico',mat:true};
@@ -1268,6 +1815,9 @@ function bancoPT(k){
   const lista=PT[k].map(([s,q,ops,ex,tx],i)=>({skill:s,qid:k+'-pt-'+i,q,ops,ex,tx}));
   for(const [s,l] of Object.entries(PTX[k]||{})) l.forEach(([q,ops,ex,tx],j)=>lista.push({skill:s,qid:k+'-ptx-'+s+'-'+j,q,ops,ex,tx}));
   for(const [s,l] of Object.entries(PTX3[k]||{})) l.forEach(([q,ops,ex,tx],j)=>lista.push({skill:s,qid:k+'-ptx3-'+s+'-'+j,q,ops,ex,tx}));
+  for(const [s,l] of Object.entries(PTX28[k]||{})) l.forEach(([q,ops,ex,tx],j)=>lista.push({skill:s,qid:k+'-ptx28-'+s+'-'+j,q,ops,ex,tx,ano:2028}));
+  const ativa=lista.filter(o=>SKILLS[k][o.skill] && (!o.ano || o.ano<=anoBolsa()));   // v23: só os assuntos do ano da bolsa escolhido no Painel
+  lista.length=0; lista.push(...ativa);
   const map={}; lista.forEach(o=>map[o.qid]=o);
   return BANCO_PT[k]={lista,map};
 }
@@ -1461,7 +2011,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbx0X0ynsWZYjWvS_ehZt5LK
 const TOKEN = 'mb-db211c7bc8334f33975a4b5e';
 let recados=[], sessions=[], cfg={maiaSerie:4}, kid='jaquinho', view='treino', run=null, storeMode='local', estudarFoco=null;
 const LS='missao-bolsa-v1', LSQ='missao-bolsa-fila';
-function loadLocal(){ try{ const j=JSON.parse(localStorage.getItem(LS)||'{}'); sessions=j.sessions||[]; recados=j.recados||[]; cfg=Object.assign(cfg,j.cfg||{}); }catch(e){} }
+function loadLocal(){ try{ const j=JSON.parse(localStorage.getItem(LS)||'{}'); sessions=j.sessions||[]; recados=j.recados||[]; cfg=Object.assign(cfg,j.cfg||{}); }catch(e){} try{ aplicarAno(); }catch(e){} }
 function saveLocal(){ try{ localStorage.setItem(LS, JSON.stringify({sessions,recados,cfg})); }catch(e){} }
 function fila(){ try{ return JSON.parse(localStorage.getItem(LSQ)||'[]'); }catch(e){ return []; } }
 function setFila(q){ try{ localStorage.setItem(LSQ, JSON.stringify(q)); }catch(e){} }
@@ -1483,6 +2033,8 @@ async function initDb(){
     recados = [...recId.values()];
     if(run && run.resp.some(x=>x!=null)) sessions = sessions.filter(x=>x.id!==run.id).concat(sessoesRunAtual());
     if(r.config && r.config.maiaSerie) cfg.maiaSerie = Number(r.config.maiaSerie);
+    if(r.config && r.config.ano) cfg.ano = Number(r.config.ano);
+    aplicarAno();
     if(r.config && r.config.papaiHash) cfg.papaiHash = String(r.config.papaiHash);
     if(r.config && r.config.metaSemana) cfg.metaSemana = Number(r.config.metaSemana);
     if(r.config && r.config.premioSemana) cfg.premioSemana = String(r.config.premioSemana);
@@ -1575,7 +2127,7 @@ document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState=
 window.addEventListener('pagehide', ()=>salvarParcial());
 
 /* ================= métricas ================= */
-const serieDe = k => k==='maia' ? (cfg.maiaSerie||4) : 7;
+const serieDe = k => k==='maia' ? (anoBolsa()>=2028?5:4) : (anoBolsa()>=2028?8:7);   // série em que vão entrar com a bolsa
 function itemsDe(k){ return sessions.filter(s=>s.kid===k).sort((a,b)=>a.ts-b.ts).flatMap(s=>s.items.map(i=>({...i,date:s.date}))); }
 function maestria(k){
   /* Questão de Português repetida (já respondida antes) vale meio ponto: decorar a resposta não infla o domínio. */
@@ -1750,7 +2302,7 @@ function montarTreino(k,tipo='treino'){
       else if(!d.mat && fPt>0){ const o=B.map[d.qid]; if(o){ qs.push(questaoPT(k,o,{reforco:true})); usados.add(o.qid); fPt--; cont[d.skill]=(cont[d.skill]||0)+1; } }
     }
   }
-  const peso=sk=>{ if(tipo==='simulado') return 1; const s=m[sk]; return s.n<3 ? 1 : Math.pow(1-s.m,1.5)+0.12; };
+  const peso=sk=>{ const novo=anoBolsa()>=2028 && ehNovo2028(k,sk) ? 1.6 : 1; if(tipo==='simulado') return novo; const s=m[sk]; return (s.n<3 ? 1 : Math.pow(1-s.m,1.5)+0.12)*novo; };   // v23: assuntos novos da Bolsa 2028 aparecem mais
   const lim = tipo==='simulado' ? 3 : 2;
   const sortear=pool=>{ const tot=pool.reduce((a,s)=>a+peso(s),0); let r=Math.random()*tot; for(const s of pool){ r-=peso(s); if(r<=0) return s; } return pool[pool.length-1]; };
   let mats=skills.filter(s=>SKILLS[k][s].mat), pts=skills.filter(s=>!SKILLS[k][s].mat);
@@ -1812,7 +2364,7 @@ function setView(v){ if(v==='painel' && !ehPai()) return; estudarFoco=null; if(v
 function sair(){ salvarParcial(); run=null; user=null; view='treino'; try{ localStorage.removeItem(LSU); }catch(e){} render(); }
 function entrar(u){ user=u; try{ localStorage.setItem(LSU,u); }catch(e){} if(u!=='papai'){ kid=u; if(view==='painel') view='treino'; } else view='painel'; run=null; render(); window.scrollTo({top:0}); }
 
-function render(){
+function render(){ aplicarAno();
   if(user && user!=='papai') kid=user;
   document.body.className='k-'+kid;
   $('.kids').hidden = !ehPai(); $('#tab-painel').hidden = !ehPai(); $('nav.tabs').hidden = !user; $('#userbox').hidden = !user;
@@ -1820,7 +2372,7 @@ function render(){
   if(!user){ $('#sub').textContent='Treino diário de Português e Matemática'; $('#view').innerHTML=telaLogin(); ligarLogin(); return; }
   document.querySelectorAll('.kid').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.kid===kid)));
   document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected', String(b.dataset.view===view)));
-  $('#sub').textContent = view==='painel' ? 'Painel do pai: onde cada um precisa focar' : `Treino diário de Português e Matemática · ${KIDS[kid].nome}, ${serieDe(kid)}º ano em 2027`;
+  $('#sub').textContent = view==='painel' ? 'Painel do pai: onde cada um precisa focar' : `Treino diário de Português e Matemática · ${KIDS[kid].nome} · Bolsa ${anoBolsa()} (para entrar no ${serieDe(kid)}º ano)`;
   const v=$('#view');
   if(view==='treino') v.innerHTML = run ? (run.fim ? telaFim() : telaQuestao()) : telaInicio();
   else if(view==='evolucao') v.innerHTML = telaEvolucao(kid, false);
@@ -1928,7 +2480,7 @@ function barras(k){
   const m=maestria(k);
   return Object.entries(SKILLS[k]).map(([sk,s])=>({sk,s,v:m[sk]})).sort((a,b)=>(a.v.n<3?.55:a.v.m)-(b.v.n<3?.55:b.v.m)).map(({sk,s,v})=>{ const nv=nivel(v); const pct=v.n?Math.round(100*v.c/v.wn):0;
     const col = v.n<3?'var(--line)': v.m<.5?'var(--bad)': v.m<.75?'var(--gold)':'var(--good)';
-    return `<div class="skill"><span>${s.nome} <span class="muted" style="font-size:13px">· ${s.mat?'Mat':'Port'}</span></span><span class="bar"><i style="width:${v.n?Math.max(6,pct):0}%;background:${col}"></i></span><span class="badge ${nv.c}">${v.n?pct+'%':'—'}</span></div>`; }).join('');
+    return `<div class="skill"><span>${s.nome} <span class="muted" style="font-size:13px">· ${s.mat?'Mat':'Port'}${s.ano?' · <strong>2028</strong>':''}</span></span><span class="bar"><i style="width:${v.n?Math.max(6,pct):0}%;background:${col}"></i></span><span class="badge ${nv.c}">${v.n?pct+'%':'—'}</span></div>`; }).join('');
 }
 
 function grafico(k){
@@ -1970,12 +2522,13 @@ function filtrarEstudo(){
 function areaEstudo(b){ document.querySelectorAll('[data-area]').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false')); filtrarEstudo(); }
 function telaEstudar(focoSk){
   const f=new Set(focoSk||foco(kid,3)), pr=precisaReforco(kid); (focoSk||[]).forEach(s=>pr.add(s));
-  const ordem=[...Object.keys(LICOES[kid])].sort((a,b)=>((f.has(b)?2:0)+(pr.has(b)?1:0))-((f.has(a)?2:0)+(pr.has(a)?1:0)));
+  const nv28=sk=>anoBolsa()>=2028 && ehNovo2028(kid,sk) ? .5 : 0;   // v23: assuntos novos da Bolsa 2028 primeiro (depois dos que estão em foco)
+  const ordem=[...Object.keys(LICOES[kid])].filter(sk=>SKILLS[kid][sk]).sort((a,b)=>((f.has(b)?2:0)+(pr.has(b)?1:0)+nv28(b))-((f.has(a)?2:0)+(pr.has(a)?1:0)+nv28(a)));
   return `<section class="card"><h2>Para estudar</h2><p class="muted">Os assuntos com borda colorida são o foco agora. Leia o resumo, abra a "Explicação completa" para ver o passo a passo e os exemplos, resolva o desafio no caderno e depois pratique só aquele assunto (você escolhe quantas questões: 5, 10, 15 ou 20). Assunto que você errou há pouco ganha um quadro extra com outro jeito de explicar.</p>
     <input id="busca-estudo" type="search" placeholder="Buscar assunto (ex.: ${kid==='maia'?'troco, divisão, vírgula':'frações, MMC, acento'})" autocomplete="off" oninput="filtrarEstudo()" aria-label="Buscar assunto" style="width:100%;font:600 16px var(--font-body);padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink)">
     <div class="seg" role="group" aria-label="Filtrar por matéria"><button data-area="todos" aria-pressed="true" onclick="areaEstudo(this)">Todos</button><button data-area="mat" aria-pressed="false" onclick="areaEstudo(this)">Matemática</button><button data-area="port" aria-pressed="false" onclick="areaEstudo(this)">Português</button></div>
     <p class="muted" id="busca-vazio" hidden>Nenhum assunto encontrado. Tente outra palavra.</p></section>
-  <div class="grid2">${ordem.map(sk=>{ const [t,txt,ex,dica]=LICOES[kid][sk]; const D=DET[kid][sk]; const busca=raizes([SKILLS[kid][sk].nome,t,txt,ex,dica,...(D?D.p:[]),DET2[kid][sk]?.r||'',...(BRINCA[kid]?.[sk]||[]).flat()].join(' ')); return `<article class="lesson ${f.has(sk)?'focus':''}" data-busca="${esc(busca)}" data-area-sk="${SKILLS[kid][sk].mat?'mat':'port'}"><span class="tag" style="align-self:flex-start">${SKILLS[kid][sk].mat?'Matemática':'Português'} · ${SKILLS[kid][sk].nome}</span><h3>${esc(t)}</h3><p>${esc(txt)}</p><div class="ex">${esc(ex)}</div><p class="dica">Dica: ${esc(dica)}</p>
+  <div class="grid2">${ordem.map(sk=>{ const [t,txt,ex,dica]=LICOES[kid][sk]; const D=DET[kid][sk]; const busca=raizes([SKILLS[kid][sk].nome,t,txt,ex,dica,...(D?D.p:[]),DET2[kid][sk]?.r||'',...(BRINCA[kid]?.[sk]||[]).flat()].join(' ')); return `<article class="lesson ${f.has(sk)?'focus':''}" data-busca="${esc(busca)}" data-area-sk="${SKILLS[kid][sk].mat?'mat':'port'}"><span class="tag" style="align-self:flex-start">${SKILLS[kid][sk].mat?'Matemática':'Português'} · ${SKILLS[kid][sk].nome}${ehNovo2028(kid,sk)?' · 2028':''}</span><h3>${esc(t)}</h3><p>${esc(txt)}</p><div class="ex">${esc(ex)}</div><p class="dica">Dica: ${esc(dica)}</p>
     ${BRINCA[kid]?.[sk]?`<div class="ex" style="border-left:4px solid var(--accent, #8b5cf6)"><h4 style="margin:0 0 6px">🎵 Para decorar brincando</h4>${BRINCA[kid][sk].map(([t,x])=>`<p style="margin:6px 0"><strong>${esc(t)}:</strong> ${esc(x)}</p>`).join('')}</div>`:''}
     ${D?`<details class="mais" id="det-${sk}"><summary>Explicação completa</summary>
       <h4>Passo a passo</h4><ol>${D.p.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
@@ -2013,7 +2566,8 @@ function telaPainel(){
     const f=foco(k,3), m=maestria(k);
     return `<section class="card">
       <div class="row" style="justify-content:space-between"><h2 style="color:var(--${k==='maia'?'maia':'jaq'})">${K.nome}</h2>
-      ${k==='maia'?`<div class="seg" role="group" aria-label="Série da Maya em 2027"><button id="serie4" data-serie="4" aria-pressed="${cfg.maiaSerie===4}">4º ano</button><button id="serie5" data-serie="5" aria-pressed="${cfg.maiaSerie===5}">5º ano</button></div>`:'<span class="pill">7º ano em 2027</span>'}</div>
+      <div class="seg" role="group" aria-label="Ano da bolsa"><button data-ano="2027" aria-pressed="${anoBolsa()===2027}">Bolsa 2027 · ${k==='maia'?'4º':'7º'} ano</button><button data-ano="2028" aria-pressed="${anoBolsa()===2028}">Bolsa 2028 · ${k==='maia'?'5º':'8º'} ano</button></div></div>
+      ${anoBolsa()>=2028?`<p class="muted" style="margin:4px 0 8px">Bolsa 2028: a prova para entrar no ${k==='maia'?'5º':'8º'} ano cobra o conteúdo do ${k==='maia'?'4º':'7º'} ano. Entraram ${Object.keys(SKILLS_2028[k]).length} assuntos novos (marcados com <strong>2028</strong>), que aparecem com mais frequência nos treinos, sem tirar os assuntos que ${K.nome} já estudava.</p>`:''}
       <div class="row"><span class="pill">${nS} ${nS===1?'treino':'treinos'}</span><span class="pill">${sequencia(k)} ${sequencia(k)===1?'dia seguido':'dias seguidos'}</span><span class="pill">Mat ${acerto(k,true)??'—'}%</span><span class="pill">Port ${acerto(k,false)??'—'}%</span>${ult?`<span class="pill">Último: ${ult.date.slice(8)}/${ult.date.slice(5,7)}</span>`:''}</div>
       ${(()=>{ const rv=devidos(k).length, sims=sessions.filter(x=>x.kid===k&&x.tipo==='simulado').sort((a,b)=>b.ts-a.ts).slice(0,5); return `<p>Reforço pendente: <strong>${rv}</strong> ${rv===1?'questão':'questões'} que ${K.nome} errou e que voltam nos próximos treinos.</p>${sims.length?`<p>Simulados: ${sims.map(x=>`${x.date.slice(8)}/${x.date.slice(5,7)} → <strong>${x.score}/${x.items.length}</strong> (${Math.round(100*x.score/x.items.length)}%)`).join(' · ')}</p>`:'<p class="muted">Nenhum simulado completo ainda.</p>'}`; })()}
       ${textoRegrasTreino(k)}
@@ -2087,7 +2641,7 @@ function ligar(){
   $('#voltar')?.addEventListener('click',()=>{ run=null; render(); });
   $('#refazer')?.addEventListener('click',()=>{ const qs=run.qs.filter((q,i)=>run.resp[i]!==q.a).map(q=>{ const correta=q.options[q.a]; const sh=shuffle(q.options); return {...q,options:sh,a:sh.indexOf(correta),reforco:false,revisao:false,antes:null}; }); iniciarRun(qs,'refazer'); render(); window.scrollTo({top:0}); });
   $('#estudar-erros')?.addEventListener('click',()=>{ const e=[...new Set(run.qs.filter((q,i)=>run.resp[i]!==q.a).map(q=>q.skill))]; run=null; view='estudar'; estudarFoco=e.length?e:null; render(); window.scrollTo({top:0,behavior:'smooth'}); });
-  document.querySelectorAll('[data-serie]').forEach(b=>b.addEventListener('click',()=>{ cfg.maiaSerie=+b.dataset.serie; saveCfg(); render(); }));
+  document.querySelectorAll('[data-ano]').forEach(b=>b.addEventListener('click',()=>{ cfg.ano=+b.dataset.ano; aplicarAno(); saveCfg({ano:cfg.ano}); render(); }));
   $('#salvameta')?.addEventListener('click',()=>{ const n=Math.round(+$('#metaq').value), p=$('#metap').value.trim();
     if(!(n>=20)){ $('#msgmeta').textContent='Use uma meta de pelo menos 20 questões.'; return; }
     cfg.metaSemana=n; cfg.premioSemana=p||'pizza em família'; saveCfg({metaSemana:cfg.metaSemana,premioSemana:cfg.premioSemana}); render(); $('#msgmeta').textContent='Meta salva para os dois tablets.'; });
