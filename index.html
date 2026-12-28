@@ -2353,7 +2353,19 @@ function montarPraticaBase(k,sk,n=5){
   const uv=ultimaVez(k);
   return shuffle(bancoPT(k).lista.filter(o=>o.skill===sk)).sort((a,b)=>uv(a.qid)-uv(b.qid)).slice(0,n).map(o=>questaoPT(k,o,{}));
 }
-function iniciarRun(qs,tipo){ const t0=Date.now(); run={id:kid+'-'+t0,kid,qs,i:0,resp:[],tq:[],rap:[],t0,qT0:t0,tipo}; }
+/* v23: assunto novo da Bolsa 2028 ainda pouco treinado (menos de 3 respostas): a 1ª questão dele no treino/prática vem com a aula completa antes */
+function licaoNova(k,sk){
+  const D=DET[k]?.[sk]; let h=licaoAntes(k,sk);
+  if(D){ h+=`<h4>Passo a passo</h4><ol>${D.p.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`+D.e.map(([a,b])=>`<p><strong>Exemplo: ${esc(a)}</strong><br>${esc(b)}</p>`).join('')+(D.x?`<p><strong>Cuidado com:</strong> ${D.x.map(esc).join(' ')}</p>`:''); }
+  return h;
+}
+function marcarAulasNovas(qs,tipo){
+  if(tipo==='simulado' || anoBolsa()<2028) return qs;
+  const m=maestria(kid), vistos=new Set();
+  qs.forEach(q=>{ if(!q || q.antes || !ehNovo2028(kid,q.skill) || vistos.has(q.skill)) return; vistos.add(q.skill); if((m[q.skill]?.n||0)<3){ q.antes=licaoNova(kid,q.skill); q.novo=true; } });
+  return qs;
+}
+function iniciarRun(qs,tipo){ marcarAulasNovas(qs,tipo); const t0=Date.now(); run={id:kid+'-'+t0,kid,qs,i:0,resp:[],tq:[],rap:[],t0,qT0:t0,tipo}; }
 function novaRun(tipo){ iniciarRun(montarTreino(kid,tipo),tipo); render(); }
 const mmss=sec=>Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
 
@@ -2430,8 +2442,8 @@ function telaInicio(){
 function telaQuestao(){
   const q=run.qs[run.i], resp=run.resp[run.i], K=KIDS[kid], sim=run.tipo==='simulado';
   if(q.antes && !(run.antesOk||{})[run.i]) return `<section class="card">
-    <div class="qhead"><span class="row" style="gap:6px"><span class="tag ref">Revisão do simulado</span><span class="tag">${SKILLS[kid][q.skill].mat?'Matemática':'Português'} · ${SKILLS[kid][q.skill].nome}</span></span><span>${run.i+1} de ${run.qs.length}</span></div>
-    <p><strong>${kid==='maia'?'Linda do papai, no simulado você errou uma questão deste assunto.':'No simulado você errou uma questão deste assunto.'}</strong> Antes de tentar de novo, leia com calma:</p>
+    <div class="qhead"><span class="row" style="gap:6px"><span class="tag ref">${q.novo?'Assunto novo':'Revisão do simulado'}</span><span class="tag">${SKILLS[kid][q.skill].mat?'Matemática':'Português'} · ${SKILLS[kid][q.skill].nome}</span></span><span>${run.i+1} de ${run.qs.length}</span></div>
+    ${q.novo?`<p><strong>${kid==='maia'?'Linda do papai, este assunto é novo!':'Assunto novo, da prova do ano que vem.'}</strong> Antes da primeira questão, leia a explicação com calma (ela também fica no Para estudar):</p>`:`<p><strong>${kid==='maia'?'Linda do papai, no simulado você errou uma questão deste assunto.':'No simulado você errou uma questão deste assunto.'}</strong> Antes de tentar de novo, leia com calma:</p>`}
     <div class="lesson">${q.antes}</div>
     <div class="row"><button class="btn" id="antes-ok">Entendi, quero tentar</button></div>
   </section>`;
@@ -2567,7 +2579,7 @@ function telaPainel(){
     return `<section class="card">
       <div class="row" style="justify-content:space-between"><h2 style="color:var(--${k==='maia'?'maia':'jaq'})">${K.nome}</h2>
       <div class="seg" role="group" aria-label="Ano da bolsa"><button data-ano="2027" aria-pressed="${anoBolsa()===2027}">Bolsa 2027 · ${k==='maia'?'4º':'7º'} ano</button><button data-ano="2028" aria-pressed="${anoBolsa()===2028}">Bolsa 2028 · ${k==='maia'?'5º':'8º'} ano</button></div></div>
-      ${anoBolsa()>=2028?`<p class="muted" style="margin:4px 0 8px">Bolsa 2028: a prova para entrar no ${k==='maia'?'5º':'8º'} ano cobra o conteúdo do ${k==='maia'?'4º':'7º'} ano. Entraram ${Object.keys(SKILLS_2028[k]).length} assuntos novos (marcados com <strong>2028</strong>), que aparecem com mais frequência nos treinos, sem tirar os assuntos que ${K.nome} já estudava.</p>`:''}
+      ${anoBolsa()>=2028?`<p class="muted" style="margin:4px 0 8px">Bolsa 2028: a prova para entrar no ${k==='maia'?'5º':'8º'} ano cobra o conteúdo do ${k==='maia'?'4º':'7º'} ano. Entraram ${Object.keys(SKILLS_2028[k]).length} assuntos novos (marcados com <strong>2028</strong>), que aparecem com mais frequência nos treinos (enquanto o assunto tiver menos de 3 respostas, a 1ª questão dele no treino vem com a explicação completa antes), sem tirar os assuntos que ${K.nome} já estudava.</p>`:''}
       <div class="row"><span class="pill">${nS} ${nS===1?'treino':'treinos'}</span><span class="pill">${sequencia(k)} ${sequencia(k)===1?'dia seguido':'dias seguidos'}</span><span class="pill">Mat ${acerto(k,true)??'—'}%</span><span class="pill">Port ${acerto(k,false)??'—'}%</span>${ult?`<span class="pill">Último: ${ult.date.slice(8)}/${ult.date.slice(5,7)}</span>`:''}</div>
       ${(()=>{ const rv=devidos(k).length, sims=sessions.filter(x=>x.kid===k&&x.tipo==='simulado').sort((a,b)=>b.ts-a.ts).slice(0,5); return `<p>Reforço pendente: <strong>${rv}</strong> ${rv===1?'questão':'questões'} que ${K.nome} errou e que voltam nos próximos treinos.</p>${sims.length?`<p>Simulados: ${sims.map(x=>`${x.date.slice(8)}/${x.date.slice(5,7)} → <strong>${x.score}/${x.items.length}</strong> (${Math.round(100*x.score/x.items.length)}%)`).join(' · ')}</p>`:'<p class="muted">Nenhum simulado completo ainda.</p>'}`; })()}
       ${textoRegrasTreino(k)}
